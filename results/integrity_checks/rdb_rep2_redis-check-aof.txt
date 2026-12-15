@@ -1,0 +1,1 @@
+NO AOF manifest (nothing to check)

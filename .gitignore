@@ -1,0 +1,10 @@
+# Redis persistence files written by the containers (large, regenerated every run)
+data/
+# Optional full dataset exports
+datasets/records_*.jsonl
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/

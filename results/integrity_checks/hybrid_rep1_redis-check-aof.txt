@@ -1,0 +1,21 @@
+Start checking Multi Part AOF
+Start to check BASE AOF (RDB format).
+[offset 0] Checking RDB file /data/appendonlydir/appendonly.aof.23.base.rdb
+[offset 27] AUX FIELD redis-ver = '7.2.17'
+[offset 41] AUX FIELD redis-bits = '64'
+[offset 53] AUX FIELD ctime = '1797330072'
+[offset 68] AUX FIELD used-mem = '51567936'
+[offset 80] AUX FIELD aof-base = '1'
+[offset 82] Selecting DB ID 0
+[offset 36201811] Checksum OK
+[offset 36201811] \o/ RDB looks OK! \o/
+[info] 200000 keys read
+[info] 0 expires
+[info] 0 already expired
+RDB preamble is OK, proceeding with AOF tail...
+AOF analyzed: filename=appendonly.aof.23.base.rdb, size=36201811, ok_up_to=36201811, ok_up_to_line=1, diff=0
+BASE AOF appendonly.aof.23.base.rdb is valid
+Start to check INCR files.
+AOF analyzed: filename=appendonly.aof.23.incr.aof, size=1187810, ok_up_to=1187810, ok_up_to_line=70006, diff=0
+INCR AOF appendonly.aof.23.incr.aof is valid
+All AOF files and manifest are valid

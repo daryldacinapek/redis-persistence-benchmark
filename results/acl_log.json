@@ -1,0 +1,122 @@
+[
+  {
+    "count": 1,
+    "reason": "auth",
+    "context": "toplevel",
+    "object": "AUTH",
+    "username": "intruder",
+    "age-seconds": 0.003,
+    "client-info": "{'id': 48, 'addr': '172.18.0.1:50664', 'laddr': '172.18.0.4:6379', 'fd': '8', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 53, 'qbuf-free': 20421, 'argv-mem': 30, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37814, 'events': 'r', 'cmd': 'auth', 'user': 'default', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 9,
+    "timestamp-created": 1797330583113,
+    "timestamp-last-updated": 1797330583113
+  },
+  {
+    "count": 1,
+    "reason": "auth",
+    "context": "toplevel",
+    "object": "AUTH",
+    "username": "backup_operator",
+    "age-seconds": 0.007,
+    "client-info": "{'id': 47, 'addr': '172.18.0.1:50660', 'laddr': '172.18.0.4:6379', 'fd': '8', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 61, 'qbuf-free': 20413, 'argv-mem': 37, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37821, 'events': 'r', 'cmd': 'auth', 'user': 'default', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 8,
+    "timestamp-created": 1797330583109,
+    "timestamp-last-updated": 1797330583109
+  },
+  {
+    "count": 1,
+    "reason": "auth",
+    "context": "toplevel",
+    "object": "AUTH",
+    "username": "app_client",
+    "age-seconds": 0.012,
+    "client-info": "{'id': 46, 'addr': '172.18.0.1:50652', 'laddr': '172.18.0.4:6379', 'fd': '8', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 56, 'qbuf-free': 20418, 'argv-mem': 32, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37816, 'events': 'r', 'cmd': 'auth', 'user': 'default', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 7,
+    "timestamp-created": 1797330583104,
+    "timestamp-last-updated": 1797330583104
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "set",
+    "username": "backup_operator",
+    "age-seconds": 0.622,
+    "client-info": "{'id': 42, 'addr': '172.18.0.1:50618', 'laddr': '172.18.0.4:6379', 'fd': '8', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 47, 'qbuf-free': 20427, 'argv-mem': 24, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37808, 'events': 'r', 'cmd': 'set', 'user': 'backup_operator', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 6,
+    "timestamp-created": 1797330582494,
+    "timestamp-last-updated": 1797330582494
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "get",
+    "username": "backup_operator",
+    "age-seconds": 0.629,
+    "client-info": "{'id': 41, 'addr': '172.18.0.1:50610', 'laddr': '172.18.0.4:6379', 'fd': '8', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 33, 'qbuf-free': 20441, 'argv-mem': 16, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37792, 'events': 'r', 'cmd': 'get', 'user': 'backup_operator', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 5,
+    "timestamp-created": 1797330582487,
+    "timestamp-last-updated": 1797330582487
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "keys",
+    "username": "app_client",
+    "age-seconds": 1.665,
+    "client-info": "{'id': 35, 'addr': '172.18.0.1:42054', 'laddr': '172.18.0.4:6379', 'fd': '9', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 21, 'qbuf-free': 20453, 'argv-mem': 5, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37781, 'events': 'r', 'cmd': 'keys', 'user': 'app_client', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 4,
+    "timestamp-created": 1797330581451,
+    "timestamp-last-updated": 1797330581451
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "config|get",
+    "username": "app_client",
+    "age-seconds": 1.672,
+    "client-info": "{'id': 34, 'addr': '172.18.0.1:42052', 'laddr': '172.18.0.4:6379', 'fd': '9', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 35, 'qbuf-free': 20439, 'argv-mem': 13, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37797, 'events': 'r', 'cmd': 'config|get', 'user': 'app_client', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 3,
+    "timestamp-created": 1797330581444,
+    "timestamp-last-updated": 1797330581444
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "bgrewriteaof",
+    "username": "app_client",
+    "age-seconds": 1.679,
+    "client-info": "{'id': 33, 'addr': '172.18.0.1:42044', 'laddr': '172.18.0.4:6379', 'fd': '9', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 23, 'qbuf-free': 20451, 'argv-mem': 12, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37780, 'events': 'r', 'cmd': 'bgrewriteaof', 'user': 'app_client', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 2,
+    "timestamp-created": 1797330581437,
+    "timestamp-last-updated": 1797330581437
+  },
+  {
+    "count": 1,
+    "reason": "command",
+    "context": "toplevel",
+    "object": "bgsave",
+    "username": "app_client",
+    "age-seconds": 1.685,
+    "client-info": "{'id': 32, 'addr': '172.18.0.1:42032', 'laddr': '172.18.0.4:6379', 'fd': '9', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 16, 'qbuf-free': 20458, 'argv-mem': 6, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37774, 'events': 'r', 'cmd': 'bgsave', 'user': 'app_client', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 1,
+    "timestamp-created": 1797330581431,
+    "timestamp-last-updated": 1797330581431
+  },
+  {
+    "count": 1,
+    "reason": "key",
+    "context": "toplevel",
+    "object": "secret:payroll",
+    "username": "app_client",
+    "age-seconds": 1.691,
+    "client-info": "{'id': 31, 'addr': '172.18.0.1:42026', 'laddr': '172.18.0.4:6379', 'fd': '9', 'name': '', 'age': 0, 'idle': 0, 'flags': 'N', 'db': 0, 'sub': 0, 'psub': 0, 'ssub': '0', 'multi': -1, 'qbuf': 34, 'qbuf-free': 20440, 'argv-mem': 17, 'multi-mem': '0', 'rbs': '16384', 'rbp': '16384', 'obl': 0, 'oll': 0, 'omem': 0, 'tot-mem': 37793, 'events': 'r', 'cmd': 'get', 'user': 'app_client', 'redir': '-1', 'resp': '2', 'lib-name': '', 'lib-ver': ''}",
+    "entry-id": 0,
+    "timestamp-created": 1797330581425,
+    "timestamp-last-updated": 1797330581425
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "seed": 42,
+  "chunk_size": 10000,
+  "key_prefix": "app:",
+  "scales": {
+    "100000": {
+      "records": 100000,
+      "string_keys": 50000,
+      "hash_keys": 50000,
+      "logical_payload_mb": 16.17,
+      "sha256": "850bb21ecae76834b6bec20186f0fde937957458ea7b8c7871b6891d602c607f",
+      "generation_s": 0.57
+    },
+    "500000": {
+      "records": 500000,
+      "string_keys": 250000,
+      "hash_keys": 250000,
+      "logical_payload_mb": 81.06,
+      "sha256": "9eac3d312b5392a100d5874757b7bad4ded67f5e0febd60173997e7298231b83",
+      "generation_s": 2.79
+    },
+    "1000000": {
+      "records": 1000000,
+      "string_keys": 500000,
+      "hash_keys": 500000,
+      "logical_payload_mb": 162.18,
+      "sha256": "50ae636c624f5d75aa4303a30d634cc4ef9fa8dfc2b9d0b0842215abadf9a023",
+      "generation_s": 5.64
+    }
+  },
+  "crash_reference": {
+    "base_keys": 200000,
+    "tracked_writes": 10000,
+    "sha256": "03fc1383a0eaa4ca30cd4b0823f79df4aab96a4d1a79bda201e5ea35da7ad0f9"
+  }
+}

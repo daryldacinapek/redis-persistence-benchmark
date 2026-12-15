@@ -1,0 +1,807 @@
+
+====================================================================================================
+  REDIS PERSISTENCE TRADE-OFF BENCHMARK  |  RDB vs AOF vs HYBRID  |  ACL RBAC  |  SEG2102
+====================================================================================================
+  started 2026-12-15 17:53:06  profile=full  experiments=[1, 2, 3, 4]  modes=['none', 'rdb', 'aof-everysec', 'aof-always', 'hybrid']
+  host: Windows-11-10.0.26300-SP0 | Python 3.13.0 | 8 cores / 16 threads | 15.2 GB RAM | redis-py 6.4.0
+
+====================================================================================================
+  PRE-FLIGHT | containers, Redis versions and effective persistence configuration
+====================================================================================================
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+| Mode         | Container          |   Port | Redis   | save    | appendonly   | appendfsync   | rdb-preamble   | Mem limit   |   CPUs | ACL users                                     |
++==============+====================+========+=========+=========+==============+===============+================+=============+========+===============================================+
+| none         | redis-none         |   6381 | 7.2.17  | ""      | no           | - (AOF off)   | - (AOF off)    | 2.0G        |   2.00 | admin_user,app_client,backup_operator,default |
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+| rdb          | redis-rdb          |   6382 | 7.2.17  | 60 1000 | no           | - (AOF off)   | - (AOF off)    | 2.0G        |   2.00 | admin_user,app_client,backup_operator,default |
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+| aof-everysec | redis-aof-everysec |   6383 | 7.2.17  | ""      | yes          | everysec      | no             | 2.0G        |   2.00 | admin_user,app_client,backup_operator,default |
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+| aof-always   | redis-aof-always   |   6384 | 7.2.17  | ""      | yes          | always        | no             | 2.0G        |   2.00 | admin_user,app_client,backup_operator,default |
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+| hybrid       | redis-hybrid       |   6385 | 7.2.17  | 60 1000 | yes          | everysec      | yes            | 2.0G        |   2.00 | admin_user,app_client,backup_operator,default |
++--------------+--------------------+--------+---------+---------+--------------+---------------+----------------+-------------+--------+-----------------------------------------------+
+
+====================================================================================================
+  EXPERIMENT 1 | SCALABILITY: THROUGHPUT, LATENCY, CPU, MEMORY AND DISK
+====================================================================================================
+  scales=[100000, 500000, 1000000]  duration=5.0s  repeats=3  clients=8  pipeline_depth=50
+
+----------------------------------------------------------------------------------------------------
+  Exp 1 | mode=none (no RDB save points, AOF off) | port 6381
+----------------------------------------------------------------------------------------------------
+  [17:53:09] none          loaded         0 ->   100,000 keys       50,568 keys/s (pipelined)  dbsize=100,000
+  [17:53:14] none            100,000 mixed_80_20 concurrent rep1       4,330 ops/s  mean   1.846 ms  p99    3.480 ms  cpu  33.4%  rss    34.8 MB  disk     0.0 MB
+  [17:53:19] none            100,000 mixed_80_20 pipelined  rep1      33,636 ops/s  mean  11.878 ms  p99   28.602 ms  cpu  16.4%  rss    35.1 MB  disk     0.0 MB
+  [17:53:24] none            100,000 write_50_50 concurrent rep1       4,416 ops/s  mean   1.810 ms  p99    3.331 ms  cpu  34.7%  rss    35.3 MB  disk     0.0 MB
+  [17:53:29] none            100,000 write_50_50 pipelined  rep1      37,018 ops/s  mean  10.794 ms  p99   26.567 ms  cpu  18.2%  rss    35.9 MB  disk     0.0 MB
+  [17:53:34] none            100,000 mixed_80_20 concurrent rep2       4,343 ops/s  mean   1.841 ms  p99    3.449 ms  cpu  33.8%  rss    36.0 MB  disk     0.0 MB
+  [17:53:39] none            100,000 mixed_80_20 pipelined  rep2      33,753 ops/s  mean  11.836 ms  p99   29.036 ms  cpu  16.5%  rss    36.1 MB  disk     0.0 MB
+  [17:53:44] none            100,000 write_50_50 concurrent rep2       4,426 ops/s  mean   1.806 ms  p99    3.293 ms  cpu  33.9%  rss    36.1 MB  disk     0.0 MB
+  [17:53:49] none            100,000 write_50_50 pipelined  rep2      36,629 ops/s  mean  10.908 ms  p99   26.199 ms  cpu  18.4%  rss    36.4 MB  disk     0.0 MB
+  [17:53:55] none            100,000 mixed_80_20 concurrent rep3       4,275 ops/s  mean   1.870 ms  p99    3.583 ms  cpu  34.3%  rss    36.4 MB  disk     0.0 MB
+  [17:54:00] none            100,000 mixed_80_20 pipelined  rep3      32,430 ops/s  mean  12.320 ms  p99   29.708 ms  cpu  16.4%  rss    36.5 MB  disk     0.0 MB
+  [17:54:05] none            100,000 write_50_50 concurrent rep3       4,409 ops/s  mean   1.813 ms  p99    3.295 ms  cpu  34.1%  rss    36.4 MB  disk     0.0 MB
+  [17:54:10] none            100,000 write_50_50 pipelined  rep3      35,939 ops/s  mean  11.116 ms  p99   26.174 ms  cpu  18.7%  rss    36.5 MB  disk     0.0 MB
+  [17:54:20] none          loaded   100,000 ->   500,000 keys       49,650 keys/s (pipelined)  dbsize=500,000
+  [17:54:25] none            500,000 mixed_80_20 concurrent rep1       4,433 ops/s  mean   1.803 ms  p99    3.355 ms  cpu  33.9%  rss   131.2 MB  disk     0.0 MB
+  [17:54:30] none            500,000 mixed_80_20 pipelined  rep1      34,118 ops/s  mean  11.710 ms  p99   27.582 ms  cpu  17.0%  rss   131.6 MB  disk     0.0 MB
+  [17:54:35] none            500,000 write_50_50 concurrent rep1       4,416 ops/s  mean   1.811 ms  p99    3.384 ms  cpu  34.3%  rss   131.7 MB  disk     0.0 MB
+  [17:54:40] none            500,000 write_50_50 pipelined  rep1      36,784 ops/s  mean  10.860 ms  p99   25.878 ms  cpu  19.3%  rss   132.7 MB  disk     0.0 MB
+  [17:54:45] none            500,000 mixed_80_20 concurrent rep2       4,416 ops/s  mean   1.810 ms  p99    3.336 ms  cpu  34.9%  rss   132.7 MB  disk     0.0 MB
+  [17:54:50] none            500,000 mixed_80_20 pipelined  rep2      34,048 ops/s  mean  11.734 ms  p99   28.457 ms  cpu  17.1%  rss   132.7 MB  disk     0.0 MB
+  [17:54:55] none            500,000 write_50_50 concurrent rep2       4,394 ops/s  mean   1.819 ms  p99    3.402 ms  cpu  34.2%  rss   132.7 MB  disk     0.0 MB
+  [17:55:00] none            500,000 write_50_50 pipelined  rep2      37,289 ops/s  mean  10.716 ms  p99   25.777 ms  cpu  19.7%  rss   133.5 MB  disk     0.0 MB
+  [17:55:05] none            500,000 mixed_80_20 concurrent rep3       4,383 ops/s  mean   1.824 ms  p99    3.330 ms  cpu  33.6%  rss   133.5 MB  disk     0.0 MB
+  [17:55:10] none            500,000 mixed_80_20 pipelined  rep3      33,884 ops/s  mean  11.792 ms  p99   28.071 ms  cpu  17.1%  rss   133.9 MB  disk     0.0 MB
+  [17:55:15] none            500,000 write_50_50 concurrent rep3       4,455 ops/s  mean   1.794 ms  p99    3.284 ms  cpu  34.6%  rss   133.9 MB  disk     0.0 MB
+  [17:55:20] none            500,000 write_50_50 pipelined  rep3      36,974 ops/s  mean  10.807 ms  p99   26.165 ms  cpu  19.2%  rss   134.5 MB  disk     0.0 MB
+  [17:55:33] none          loaded   500,000 -> 1,000,000 keys       51,595 keys/s (pipelined)  dbsize=1,000,000
+  [17:55:38] none          1,000,000 mixed_80_20 concurrent rep1       4,362 ops/s  mean   1.833 ms  p99    3.488 ms  cpu  34.0%  rss   253.0 MB  disk     0.0 MB
+  [17:55:43] none          1,000,000 mixed_80_20 pipelined  rep1      34,086 ops/s  mean  11.720 ms  p99   27.898 ms  cpu  17.5%  rss   253.1 MB  disk     0.0 MB
+  [17:55:48] none          1,000,000 write_50_50 concurrent rep1       4,342 ops/s  mean   1.841 ms  p99    3.478 ms  cpu  34.1%  rss   253.2 MB  disk     0.0 MB
+  [17:55:53] none          1,000,000 write_50_50 pipelined  rep1      30,023 ops/s  mean  13.305 ms  p99   32.676 ms  cpu  22.9%  rss   254.0 MB  disk     0.0 MB
+  [17:55:58] none          1,000,000 mixed_80_20 concurrent rep2       3,927 ops/s  mean   2.036 ms  p99    3.901 ms  cpu  34.4%  rss   254.0 MB  disk     0.0 MB
+  [17:56:03] none          1,000,000 mixed_80_20 pipelined  rep2      33,006 ops/s  mean  12.106 ms  p99   30.550 ms  cpu  18.8%  rss   254.4 MB  disk     0.0 MB
+  [17:56:08] none          1,000,000 write_50_50 concurrent rep2       4,272 ops/s  mean   1.871 ms  p99    3.464 ms  cpu  34.0%  rss   254.5 MB  disk     0.0 MB
+  [17:56:13] none          1,000,000 write_50_50 pipelined  rep2      37,332 ops/s  mean  10.701 ms  p99   25.932 ms  cpu  20.3%  rss   255.0 MB  disk     0.0 MB
+  [17:56:18] none          1,000,000 mixed_80_20 concurrent rep3       4,212 ops/s  mean   1.898 ms  p99    3.910 ms  cpu  33.1%  rss   255.4 MB  disk     0.0 MB
+  [17:56:23] none          1,000,000 mixed_80_20 pipelined  rep3      33,143 ops/s  mean  12.050 ms  p99   29.453 ms  cpu  20.0%  rss   255.7 MB  disk     0.0 MB
+  [17:56:28] none          1,000,000 write_50_50 concurrent rep3       4,370 ops/s  mean   1.829 ms  p99    3.458 ms  cpu  34.9%  rss   255.7 MB  disk     0.0 MB
+  [17:56:33] none          1,000,000 write_50_50 pipelined  rep3      36,595 ops/s  mean  10.915 ms  p99   25.712 ms  cpu  20.9%  rss   256.2 MB  disk     0.0 MB
+
+----------------------------------------------------------------------------------------------------
+  Exp 1 | mode=rdb (RDB save 60 1000, AOF off) | port 6382
+----------------------------------------------------------------------------------------------------
+  [17:56:37] rdb           loaded         0 ->   100,000 keys       51,506 keys/s (pipelined)  dbsize=100,000
+  [17:56:42] rdb             100,000 mixed_80_20 concurrent rep1       4,385 ops/s  mean   1.823 ms  p99    3.359 ms  cpu  34.0%  rss    34.9 MB  disk     0.0 MB
+  [17:56:47] rdb             100,000 mixed_80_20 pipelined  rep1      33,800 ops/s  mean  11.820 ms  p99   27.736 ms  cpu  15.9%  rss    35.4 MB  disk     0.0 MB
+  [17:56:52] rdb             100,000 write_50_50 concurrent rep1       4,409 ops/s  mean   1.813 ms  p99    3.376 ms  cpu  34.3%  rss    35.4 MB  disk     0.0 MB
+  [17:56:57] rdb             100,000 write_50_50 pipelined  rep1      36,344 ops/s  mean  10.994 ms  p99   26.320 ms  cpu  18.4%  rss    36.1 MB  disk     0.0 MB
+  [17:57:02] rdb             100,000 mixed_80_20 concurrent rep2       4,401 ops/s  mean   1.817 ms  p99    3.422 ms  cpu  33.6%  rss    36.1 MB  disk     0.0 MB
+  [17:57:07] rdb             100,000 mixed_80_20 pipelined  rep2      34,078 ops/s  mean  11.724 ms  p99   27.815 ms  cpu  16.3%  rss    36.1 MB  disk     0.0 MB
+  [17:57:12] rdb             100,000 write_50_50 concurrent rep2       4,430 ops/s  mean   1.805 ms  p99    3.377 ms  cpu  33.8%  rss    36.1 MB  disk     0.0 MB
+  [17:57:17] rdb             100,000 write_50_50 pipelined  rep2      36,546 ops/s  mean  10.932 ms  p99   25.677 ms  cpu  18.2%  rss    36.6 MB  disk     0.0 MB
+  [17:57:22] rdb             100,000 mixed_80_20 concurrent rep3       4,303 ops/s  mean   1.858 ms  p99    3.453 ms  cpu  33.5%  rss    36.6 MB  disk     0.0 MB
+  [17:57:27] rdb             100,000 mixed_80_20 pipelined  rep3      32,609 ops/s  mean  12.251 ms  p99   28.961 ms  cpu  16.7%  rss    36.8 MB  disk     0.0 MB
+  [17:57:32] rdb             100,000 write_50_50 concurrent rep3       4,245 ops/s  mean   1.883 ms  p99    3.422 ms  cpu  34.6%  rss    36.7 MB  disk     0.0 MB
+  [17:57:37] rdb             100,000 write_50_50 pipelined  rep3      35,587 ops/s  mean  11.227 ms  p99   26.222 ms  cpu  20.3%  rss    36.8 MB  disk    11.5 MB
+  [17:57:47] rdb           loaded   100,000 ->   500,000 keys       52,022 keys/s (pipelined)  dbsize=500,000
+  [17:57:52] rdb             500,000 mixed_80_20 concurrent rep1       4,335 ops/s  mean   1.844 ms  p99    3.455 ms  cpu  33.5%  rss   131.3 MB  disk    17.4 MB
+  [17:57:57] rdb             500,000 mixed_80_20 pipelined  rep1      33,731 ops/s  mean  11.844 ms  p99   28.144 ms  cpu  17.6%  rss   131.6 MB  disk    17.4 MB
+  [17:58:02] rdb             500,000 write_50_50 concurrent rep1       4,367 ops/s  mean   1.831 ms  p99    3.436 ms  cpu  35.1%  rss   131.8 MB  disk    17.4 MB
+  [17:58:07] rdb             500,000 write_50_50 pipelined  rep1      36,199 ops/s  mean  11.037 ms  p99   26.133 ms  cpu  19.9%  rss   132.5 MB  disk    17.4 MB
+  [17:58:12] rdb             500,000 mixed_80_20 concurrent rep2       4,317 ops/s  mean   1.852 ms  p99    3.449 ms  cpu  33.6%  rss   132.5 MB  disk    17.4 MB
+  [17:58:17] rdb             500,000 mixed_80_20 pipelined  rep2      33,124 ops/s  mean  12.059 ms  p99   30.461 ms  cpu  17.1%  rss   132.6 MB  disk    17.4 MB
+  [17:58:22] rdb             500,000 write_50_50 concurrent rep2       4,414 ops/s  mean   1.811 ms  p99    3.362 ms  cpu  34.0%  rss   132.6 MB  disk    17.4 MB
+  [17:58:27] rdb             500,000 write_50_50 pipelined  rep2      37,155 ops/s  mean  10.750 ms  p99   26.123 ms  cpu  19.8%  rss   133.6 MB  disk    17.4 MB
+  [17:58:33] rdb             500,000 mixed_80_20 concurrent rep3       4,437 ops/s  mean   1.802 ms  p99    3.308 ms  cpu  33.6%  rss   133.6 MB  disk    17.4 MB
+  [17:58:38] rdb             500,000 mixed_80_20 pipelined  rep3      34,387 ops/s  mean  11.600 ms  p99   26.503 ms  cpu  17.1%  rss   134.0 MB  disk    17.4 MB
+  [17:58:43] rdb             500,000 write_50_50 concurrent rep3       4,362 ops/s  mean   1.832 ms  p99    3.370 ms  cpu  37.8%  rss   134.3 MB  disk    30.3 MB
+  [17:59:04] rdb             500,000 write_50_50 pipelined  rep3      35,897 ops/s  mean  11.129 ms  p99   26.701 ms  cpu  20.4%  rss   134.7 MB  disk    86.9 MB
+  [17:59:17] rdb           loaded   500,000 -> 1,000,000 keys       51,424 keys/s (pipelined)  dbsize=1,000,000
+  [17:59:22] rdb           1,000,000 mixed_80_20 concurrent rep1       4,388 ops/s  mean   1.822 ms  p99    3.372 ms  cpu  33.8%  rss   253.0 MB  disk    86.9 MB
+  [17:59:27] rdb           1,000,000 mixed_80_20 pipelined  rep1      33,687 ops/s  mean  11.856 ms  p99   29.667 ms  cpu  17.6%  rss   253.3 MB  disk    86.9 MB
+  [17:59:32] rdb           1,000,000 write_50_50 concurrent rep1       4,411 ops/s  mean   1.812 ms  p99    3.381 ms  cpu  34.2%  rss   253.4 MB  disk    86.9 MB
+  [17:59:37] rdb           1,000,000 write_50_50 pipelined  rep1      36,990 ops/s  mean  10.803 ms  p99   26.234 ms  cpu  20.1%  rss   254.5 MB  disk    86.9 MB
+  [17:59:42] rdb           1,000,000 mixed_80_20 concurrent rep2       4,414 ops/s  mean   1.811 ms  p99    3.342 ms  cpu  34.1%  rss   254.5 MB  disk    86.9 MB
+  [17:59:47] rdb           1,000,000 mixed_80_20 pipelined  rep2      34,015 ops/s  mean  11.743 ms  p99   28.535 ms  cpu  17.6%  rss   254.9 MB  disk    86.9 MB
+  [17:59:52] rdb           1,000,000 write_50_50 concurrent rep2       4,382 ops/s  mean   1.825 ms  p99    3.426 ms  cpu  34.6%  rss   255.0 MB  disk    86.9 MB
+  [17:59:57] rdb           1,000,000 write_50_50 pipelined  rep2      36,749 ops/s  mean  10.871 ms  p99   26.121 ms  cpu  20.2%  rss   255.6 MB  disk    86.9 MB
+  [18:00:02] rdb           1,000,000 mixed_80_20 concurrent rep3       4,308 ops/s  mean   1.856 ms  p99    3.491 ms  cpu  35.7%  rss   255.8 MB  disk    96.7 MB
+  [18:00:43] rdb           1,000,000 mixed_80_20 pipelined  rep3      32,803 ops/s  mean  12.174 ms  p99   28.767 ms  cpu  19.3%  rss   255.8 MB  disk   173.7 MB
+  [18:00:48] rdb           1,000,000 write_50_50 concurrent rep3       4,394 ops/s  mean   1.819 ms  p99    3.460 ms  cpu  35.2%  rss   255.8 MB  disk   173.7 MB
+  [18:00:53] rdb           1,000,000 write_50_50 pipelined  rep3      35,210 ops/s  mean  11.346 ms  p99   26.832 ms  cpu  22.7%  rss   256.1 MB  disk   173.7 MB
+
+----------------------------------------------------------------------------------------------------
+  Exp 1 | mode=aof-everysec (no RDB save points, AOF fsync=everysec, pure RESP log) | port 6383
+----------------------------------------------------------------------------------------------------
+  [18:00:58] aof-everysec  loaded         0 ->   100,000 keys       29,371 keys/s (pipelined)  dbsize=100,000
+  [18:01:03] aof-everysec    100,000 mixed_80_20 concurrent rep1       3,031 ops/s  mean   2.637 ms  p99    5.257 ms  cpu  25.6%  rss    34.9 MB  disk    22.7 MB
+  [18:01:08] aof-everysec    100,000 mixed_80_20 pipelined  rep1      32,467 ops/s  mean  12.305 ms  p99   27.449 ms  cpu  22.1%  rss    35.5 MB  disk    27.8 MB
+  [18:01:13] aof-everysec    100,000 write_50_50 concurrent rep1       2,822 ops/s  mean   2.833 ms  p99    4.791 ms  cpu  25.2%  rss    35.6 MB  disk    28.9 MB
+  [18:01:18] aof-everysec    100,000 write_50_50 pipelined  rep1      34,862 ops/s  mean  11.453 ms  p99   25.764 ms  cpu  25.6%  rss    36.4 MB  disk    42.9 MB
+  [18:01:23] aof-everysec    100,000 mixed_80_20 concurrent rep2       3,123 ops/s  mean   2.560 ms  p99    5.150 ms  cpu  25.4%  rss    36.5 MB  disk    43.4 MB
+  [18:01:28] aof-everysec    100,000 mixed_80_20 pipelined  rep2      33,655 ops/s  mean  11.871 ms  p99   27.261 ms  cpu  21.8%  rss    36.7 MB  disk    48.8 MB
+  [18:01:33] aof-everysec    100,000 write_50_50 concurrent rep2       2,796 ops/s  mean   2.860 ms  p99    5.049 ms  cpu  25.0%  rss    36.7 MB  disk    49.9 MB
+  [18:01:38] aof-everysec    100,000 write_50_50 pipelined  rep2      35,739 ops/s  mean  11.173 ms  p99   26.417 ms  cpu  25.7%  rss    37.1 MB  disk    64.5 MB
+  [18:01:48] aof-everysec    100,000 mixed_80_20 concurrent rep3       3,236 ops/s  mean   2.471 ms  p99    4.924 ms  cpu  25.5%  rss    37.2 MB  disk    23.1 MB
+  [18:01:53] aof-everysec    100,000 mixed_80_20 pipelined  rep3      32,981 ops/s  mean  12.116 ms  p99   28.464 ms  cpu  22.4%  rss    37.2 MB  disk    28.4 MB
+  [18:01:58] aof-everysec    100,000 write_50_50 concurrent rep3       2,834 ops/s  mean   2.821 ms  p99    4.742 ms  cpu  25.0%  rss    37.2 MB  disk    29.5 MB
+  [18:02:04] aof-everysec    100,000 write_50_50 pipelined  rep3      36,876 ops/s  mean  10.836 ms  p99   23.788 ms  cpu  26.1%  rss    37.5 MB  disk    44.2 MB
+  [18:02:19] aof-everysec  loaded   100,000 ->   500,000 keys       31,051 keys/s (pipelined)  dbsize=500,000
+  [18:02:24] aof-everysec    500,000 mixed_80_20 concurrent rep1       3,190 ops/s  mean   2.506 ms  p99    5.166 ms  cpu  26.5%  rss   133.2 MB  disk   111.9 MB
+  [18:02:29] aof-everysec    500,000 mixed_80_20 pipelined  rep1      33,373 ops/s  mean  11.971 ms  p99   27.948 ms  cpu  23.7%  rss   133.5 MB  disk   117.2 MB
+  [18:02:34] aof-everysec    500,000 write_50_50 concurrent rep1       2,805 ops/s  mean   2.850 ms  p99    5.018 ms  cpu  25.0%  rss   131.9 MB  disk   118.3 MB
+  [18:02:39] aof-everysec    500,000 write_50_50 pipelined  rep1      37,048 ops/s  mean  10.781 ms  p99   24.624 ms  cpu  26.9%  rss   133.3 MB  disk   133.1 MB
+  [18:02:44] aof-everysec    500,000 mixed_80_20 concurrent rep2       3,220 ops/s  mean   2.483 ms  p99    4.926 ms  cpu  25.5%  rss   133.3 MB  disk   133.6 MB
+  [18:02:49] aof-everysec    500,000 mixed_80_20 pipelined  rep2      33,204 ops/s  mean  12.031 ms  p99   28.839 ms  cpu  22.7%  rss   133.3 MB  disk   138.9 MB
+  [18:02:54] aof-everysec    500,000 write_50_50 concurrent rep2       2,808 ops/s  mean   2.847 ms  p99    5.131 ms  cpu  24.7%  rss   133.3 MB  disk   140.1 MB
+  [18:02:59] aof-everysec    500,000 write_50_50 pipelined  rep2      36,525 ops/s  mean  10.940 ms  p99   24.488 ms  cpu  26.9%  rss   134.3 MB  disk   154.7 MB
+  [18:03:04] aof-everysec    500,000 mixed_80_20 concurrent rep3       3,212 ops/s  mean   2.489 ms  p99    4.912 ms  cpu  25.4%  rss   134.3 MB  disk   155.2 MB
+  [18:03:09] aof-everysec    500,000 mixed_80_20 pipelined  rep3      33,365 ops/s  mean  11.976 ms  p99   27.132 ms  cpu  23.0%  rss   134.5 MB  disk   160.5 MB
+  [18:03:14] aof-everysec    500,000 write_50_50 concurrent rep3       2,745 ops/s  mean   2.913 ms  p99    5.240 ms  cpu  25.0%  rss   134.5 MB  disk   161.6 MB
+  [18:03:19] aof-everysec    500,000 write_50_50 pipelined  rep3      35,604 ops/s  mean  11.221 ms  p99   25.413 ms  cpu  27.0%  rss   134.8 MB  disk   175.8 MB
+  [18:03:38] aof-everysec  loaded   500,000 -> 1,000,000 keys       31,155 keys/s (pipelined)  dbsize=1,000,000
+  [18:04:00] aof-everysec  1,000,000 mixed_80_20 concurrent rep1       3,040 ops/s  mean   2.629 ms  p99    5.338 ms  cpu  26.6%  rss   257.3 MB  disk   223.6 MB
+  [18:04:05] aof-everysec  1,000,000 mixed_80_20 pipelined  rep1      33,363 ops/s  mean  11.960 ms  p99   27.544 ms  cpu  25.3%  rss   257.9 MB  disk   229.0 MB
+  [18:04:10] aof-everysec  1,000,000 write_50_50 concurrent rep1       2,832 ops/s  mean   2.823 ms  p99    4.950 ms  cpu  25.0%  rss   257.9 MB  disk   230.1 MB
+  [18:04:15] aof-everysec  1,000,000 write_50_50 pipelined  rep1      36,424 ops/s  mean  10.966 ms  p99   24.266 ms  cpu  27.8%  rss   254.9 MB  disk   244.7 MB
+  [18:04:20] aof-everysec  1,000,000 mixed_80_20 concurrent rep2       3,251 ops/s  mean   2.459 ms  p99    5.050 ms  cpu  25.5%  rss   254.9 MB  disk   245.2 MB
+  [18:04:25] aof-everysec  1,000,000 mixed_80_20 pipelined  rep2      33,211 ops/s  mean  12.029 ms  p99   28.243 ms  cpu  23.4%  rss   255.4 MB  disk   250.5 MB
+  [18:04:30] aof-everysec  1,000,000 write_50_50 concurrent rep2       2,826 ops/s  mean   2.829 ms  p99    4.835 ms  cpu  24.9%  rss   255.4 MB  disk   251.6 MB
+  [18:04:35] aof-everysec  1,000,000 write_50_50 pipelined  rep2      35,272 ops/s  mean  11.328 ms  p99   27.052 ms  cpu  26.4%  rss   256.3 MB  disk   265.7 MB
+  [18:04:40] aof-everysec  1,000,000 mixed_80_20 concurrent rep3       3,262 ops/s  mean   2.451 ms  p99    4.829 ms  cpu  25.8%  rss   256.4 MB  disk   266.2 MB
+  [18:04:45] aof-everysec  1,000,000 mixed_80_20 pipelined  rep3      33,208 ops/s  mean  12.032 ms  p99   28.081 ms  cpu  22.8%  rss   256.6 MB  disk   271.6 MB
+  [18:04:50] aof-everysec  1,000,000 write_50_50 concurrent rep3       2,830 ops/s  mean   2.825 ms  p99    4.780 ms  cpu  25.2%  rss   256.3 MB  disk   272.7 MB
+  [18:04:55] aof-everysec  1,000,000 write_50_50 pipelined  rep3      36,873 ops/s  mean  10.832 ms  p99   24.588 ms  cpu  27.1%  rss   257.2 MB  disk   287.4 MB
+
+----------------------------------------------------------------------------------------------------
+  Exp 1 | mode=aof-always (no RDB save points, AOF fsync=always, pure RESP log) | port 6384
+----------------------------------------------------------------------------------------------------
+  [18:05:01] aof-always    loaded         0 ->   100,000 keys       25,475 keys/s (pipelined)  dbsize=100,000
+  [18:05:06] aof-always      100,000 mixed_80_20 concurrent rep1       2,515 ops/s  mean   3.179 ms  p99    6.286 ms  cpu  20.1%  rss    35.0 MB  disk    22.6 MB
+  [18:05:11] aof-always      100,000 mixed_80_20 pipelined  rep1      33,222 ops/s  mean  12.021 ms  p99   26.546 ms  cpu  22.0%  rss    35.8 MB  disk    27.9 MB
+  [18:05:16] aof-always      100,000 write_50_50 concurrent rep1       2,143 ops/s  mean   3.731 ms  p99    6.260 ms  cpu  18.6%  rss    35.8 MB  disk    28.7 MB
+  [18:05:21] aof-always      100,000 write_50_50 pipelined  rep1      35,217 ops/s  mean  11.336 ms  p99   24.845 ms  cpu  25.3%  rss    36.6 MB  disk    42.8 MB
+  [18:05:26] aof-always      100,000 mixed_80_20 concurrent rep2       2,524 ops/s  mean   3.168 ms  p99    6.188 ms  cpu  19.8%  rss    36.8 MB  disk    43.2 MB
+  [18:05:31] aof-always      100,000 mixed_80_20 pipelined  rep2      29,907 ops/s  mean  13.358 ms  p99   32.930 ms  cpu  22.0%  rss    36.8 MB  disk    48.0 MB
+  [18:05:36] aof-always      100,000 write_50_50 concurrent rep2       1,960 ops/s  mean   4.078 ms  p99    6.969 ms  cpu  18.0%  rss    36.6 MB  disk    48.8 MB
+  [18:05:41] aof-always      100,000 write_50_50 pipelined  rep2      33,400 ops/s  mean  11.961 ms  p99   27.602 ms  cpu  25.0%  rss    37.1 MB  disk    62.2 MB
+  [18:05:46] aof-always      100,000 mixed_80_20 concurrent rep3       2,391 ops/s  mean   3.344 ms  p99    6.707 ms  cpu  19.1%  rss    37.1 MB  disk    62.5 MB
+  [18:05:51] aof-always      100,000 mixed_80_20 pipelined  rep3      27,938 ops/s  mean  14.299 ms  p99   34.744 ms  cpu  24.5%  rss    37.1 MB  disk    79.3 MB
+  [18:05:59] aof-always      100,000 write_50_50 concurrent rep3       1,984 ops/s  mean   4.029 ms  p99    6.691 ms  cpu  18.0%  rss    37.0 MB  disk    26.2 MB
+  [18:06:04] aof-always      100,000 write_50_50 pipelined  rep3      32,259 ops/s  mean  12.385 ms  p99   28.394 ms  cpu  25.3%  rss    37.1 MB  disk    39.1 MB
+  [18:06:24] aof-always    loaded   100,000 ->   500,000 keys       23,052 keys/s (pipelined)  dbsize=500,000
+  [18:06:29] aof-always      500,000 mixed_80_20 concurrent rep1       2,490 ops/s  mean   3.212 ms  p99    6.407 ms  cpu  20.6%  rss   133.7 MB  disk   111.8 MB
+  [18:06:34] aof-always      500,000 mixed_80_20 pipelined  rep1      32,897 ops/s  mean  12.141 ms  p99   26.703 ms  cpu  24.0%  rss   132.1 MB  disk   117.0 MB
+  [18:06:39] aof-always      500,000 write_50_50 concurrent rep1       2,171 ops/s  mean   3.684 ms  p99    6.160 ms  cpu  18.9%  rss   132.1 MB  disk   117.9 MB
+  [18:06:44] aof-always      500,000 write_50_50 pipelined  rep1      35,079 ops/s  mean  11.388 ms  p99   24.733 ms  cpu  26.9%  rss   133.1 MB  disk   131.9 MB
+  [18:06:50] aof-always      500,000 mixed_80_20 concurrent rep2       2,521 ops/s  mean   3.172 ms  p99    6.279 ms  cpu  20.0%  rss   133.1 MB  disk   132.3 MB
+  [18:06:55] aof-always      500,000 mixed_80_20 pipelined  rep2      31,236 ops/s  mean  12.790 ms  p99   29.744 ms  cpu  22.9%  rss   133.4 MB  disk   137.3 MB
+  [18:07:00] aof-always      500,000 write_50_50 concurrent rep2       2,186 ops/s  mean   3.657 ms  p99    6.172 ms  cpu  18.8%  rss   133.4 MB  disk   138.1 MB
+  [18:07:05] aof-always      500,000 write_50_50 pipelined  rep2      35,459 ops/s  mean  11.265 ms  p99   23.948 ms  cpu  26.5%  rss   134.0 MB  disk   152.3 MB
+  [18:07:10] aof-always      500,000 mixed_80_20 concurrent rep3       2,537 ops/s  mean   3.151 ms  p99    6.075 ms  cpu  19.9%  rss   134.1 MB  disk   152.7 MB
+  [18:07:15] aof-always      500,000 mixed_80_20 pipelined  rep3      33,665 ops/s  mean  11.867 ms  p99   26.183 ms  cpu  22.9%  rss   134.5 MB  disk   158.1 MB
+  [18:07:20] aof-always      500,000 write_50_50 concurrent rep3       2,189 ops/s  mean   3.652 ms  p99    6.030 ms  cpu  18.7%  rss   134.6 MB  disk   159.0 MB
+  [18:07:25] aof-always      500,000 write_50_50 pipelined  rep3      35,197 ops/s  mean  11.350 ms  p99   24.953 ms  cpu  26.2%  rss   135.0 MB  disk   173.0 MB
+  [18:07:48] aof-always    loaded   500,000 -> 1,000,000 keys       24,478 keys/s (pipelined)  dbsize=1,000,000
+  [18:08:08] aof-always    1,000,000 mixed_80_20 concurrent rep1       2,470 ops/s  mean   3.237 ms  p99    6.369 ms  cpu  20.9%  rss   253.2 MB  disk   223.5 MB
+  [18:08:13] aof-always    1,000,000 mixed_80_20 pipelined  rep1      32,956 ops/s  mean  12.122 ms  p99   27.651 ms  cpu  26.1%  rss   253.5 MB  disk   228.8 MB
+  [18:08:18] aof-always    1,000,000 write_50_50 concurrent rep1       2,159 ops/s  mean   3.702 ms  p99    6.190 ms  cpu  18.8%  rss   253.5 MB  disk   229.6 MB
+  [18:08:23] aof-always    1,000,000 write_50_50 pipelined  rep1      35,069 ops/s  mean  11.387 ms  p99   25.616 ms  cpu  27.6%  rss   254.7 MB  disk   243.7 MB
+  [18:08:28] aof-always    1,000,000 mixed_80_20 concurrent rep2       2,628 ops/s  mean   3.043 ms  p99    5.906 ms  cpu  20.2%  rss   254.9 MB  disk   244.1 MB
+  [18:08:33] aof-always    1,000,000 mixed_80_20 pipelined  rep2      32,624 ops/s  mean  12.243 ms  p99   26.253 ms  cpu  23.1%  rss   255.2 MB  disk   249.3 MB
+  [18:08:38] aof-always    1,000,000 write_50_50 concurrent rep2       2,172 ops/s  mean   3.680 ms  p99    6.176 ms  cpu  18.9%  rss   255.2 MB  disk   250.2 MB
+  [18:08:43] aof-always    1,000,000 write_50_50 pipelined  rep2      35,382 ops/s  mean  11.291 ms  p99   23.974 ms  cpu  27.2%  rss   256.0 MB  disk   264.3 MB
+  [18:08:49] aof-always    1,000,000 mixed_80_20 concurrent rep3       2,633 ops/s  mean   3.037 ms  p99    5.992 ms  cpu  20.0%  rss   256.1 MB  disk   264.8 MB
+  [18:08:54] aof-always    1,000,000 mixed_80_20 pipelined  rep3      32,919 ops/s  mean  12.138 ms  p99   26.646 ms  cpu  23.4%  rss   256.2 MB  disk   270.0 MB
+  [18:08:59] aof-always    1,000,000 write_50_50 concurrent rep3       2,185 ops/s  mean   3.659 ms  p99    6.087 ms  cpu  18.9%  rss   256.2 MB  disk   270.9 MB
+  [18:09:04] aof-always    1,000,000 write_50_50 pipelined  rep3      36,256 ops/s  mean  11.020 ms  p99   23.905 ms  cpu  26.7%  rss   256.9 MB  disk   285.4 MB
+
+----------------------------------------------------------------------------------------------------
+  Exp 1 | mode=hybrid (RDB save 60 1000, AOF fsync=everysec, RDB preamble) | port 6385
+----------------------------------------------------------------------------------------------------
+  [18:09:08] hybrid        loaded         0 ->   100,000 keys       30,251 keys/s (pipelined)  dbsize=100,000
+  [18:09:13] hybrid          100,000 mixed_80_20 concurrent rep1       3,217 ops/s  mean   2.485 ms  p99    5.187 ms  cpu  25.5%  rss    34.9 MB  disk    22.7 MB
+  [18:09:18] hybrid          100,000 mixed_80_20 pipelined  rep1      33,073 ops/s  mean  12.078 ms  p99   28.475 ms  cpu  22.0%  rss    35.6 MB  disk    27.9 MB
+  [18:09:24] hybrid          100,000 write_50_50 concurrent rep1       2,776 ops/s  mean   2.880 ms  p99    5.100 ms  cpu  25.1%  rss    35.6 MB  disk    29.0 MB
+  [18:09:29] hybrid          100,000 write_50_50 pipelined  rep1      35,966 ops/s  mean  11.109 ms  p99   26.215 ms  cpu  25.5%  rss    36.5 MB  disk    43.4 MB
+  [18:09:34] hybrid          100,000 mixed_80_20 concurrent rep2       3,261 ops/s  mean   2.452 ms  p99    4.932 ms  cpu  25.4%  rss    36.5 MB  disk    44.0 MB
+  [18:09:39] hybrid          100,000 mixed_80_20 pipelined  rep2      32,989 ops/s  mean  12.108 ms  p99   27.930 ms  cpu  21.6%  rss    36.5 MB  disk    49.2 MB
+  [18:09:44] hybrid          100,000 write_50_50 concurrent rep2       2,829 ops/s  mean   2.826 ms  p99    4.996 ms  cpu  25.1%  rss    36.6 MB  disk    50.4 MB
+  [18:09:49] hybrid          100,000 write_50_50 pipelined  rep2      35,797 ops/s  mean  11.159 ms  p99   24.505 ms  cpu  26.1%  rss    37.1 MB  disk    65.6 MB
+  [18:09:57] hybrid          100,000 mixed_80_20 concurrent rep3       3,237 ops/s  mean   2.470 ms  p99    4.874 ms  cpu  25.8%  rss    37.1 MB  disk    18.5 MB
+  [18:10:03] hybrid          100,000 mixed_80_20 pipelined  rep3      31,873 ops/s  mean  12.531 ms  p99   28.700 ms  cpu  21.5%  rss    36.9 MB  disk    23.6 MB
+  [18:10:08] hybrid          100,000 write_50_50 concurrent rep3       2,748 ops/s  mean   2.909 ms  p99    4.928 ms  cpu  26.3%  rss    37.0 MB  disk    37.5 MB
+  [18:10:14] hybrid          100,000 write_50_50 pipelined  rep3      36,122 ops/s  mean  11.060 ms  p99   25.458 ms  cpu  25.7%  rss    37.2 MB  disk    56.6 MB
+  [18:10:29] hybrid        loaded   100,000 ->   500,000 keys       31,136 keys/s (pipelined)  dbsize=500,000
+  [18:10:34] hybrid          500,000 mixed_80_20 concurrent rep1       3,186 ops/s  mean   2.510 ms  p99    5.187 ms  cpu  26.9%  rss   133.4 MB  disk   118.7 MB
+  [18:10:39] hybrid          500,000 mixed_80_20 pipelined  rep1      33,465 ops/s  mean  11.939 ms  p99   27.586 ms  cpu  23.4%  rss   133.5 MB  disk   124.1 MB
+  [18:10:44] hybrid          500,000 write_50_50 concurrent rep1       2,811 ops/s  mean   2.844 ms  p99    5.002 ms  cpu  25.2%  rss   132.3 MB  disk   125.2 MB
+  [18:10:49] hybrid          500,000 write_50_50 pipelined  rep1      34,519 ops/s  mean  11.576 ms  p99   26.907 ms  cpu  26.4%  rss   133.1 MB  disk   138.9 MB
+  [18:10:54] hybrid          500,000 mixed_80_20 concurrent rep2       3,245 ops/s  mean   2.464 ms  p99    4.892 ms  cpu  25.5%  rss   133.2 MB  disk   139.5 MB
+  [18:10:59] hybrid          500,000 mixed_80_20 pipelined  rep2      32,959 ops/s  mean  12.123 ms  p99   27.785 ms  cpu  22.6%  rss   133.2 MB  disk   144.7 MB
+  [18:11:04] hybrid          500,000 write_50_50 concurrent rep2       2,823 ops/s  mean   2.832 ms  p99    5.155 ms  cpu  25.1%  rss   133.3 MB  disk   145.9 MB
+  [18:11:09] hybrid          500,000 write_50_50 pipelined  rep2      36,878 ops/s  mean  10.832 ms  p99   24.252 ms  cpu  26.7%  rss   134.2 MB  disk   160.6 MB
+  [18:11:15] hybrid          500,000 mixed_80_20 concurrent rep3       3,118 ops/s  mean   2.564 ms  p99    5.086 ms  cpu  27.1%  rss   134.2 MB  disk   181.6 MB
+  [18:11:35] hybrid          500,000 mixed_80_20 pipelined  rep3      32,669 ops/s  mean  12.223 ms  p99   28.842 ms  cpu  23.4%  rss   134.4 MB  disk   235.8 MB
+  [18:11:40] hybrid          500,000 write_50_50 concurrent rep3       2,803 ops/s  mean   2.853 ms  p99    5.028 ms  cpu  25.1%  rss   134.4 MB  disk   236.9 MB
+  [18:11:45] hybrid          500,000 write_50_50 pipelined  rep3      36,053 ops/s  mean  11.080 ms  p99   26.431 ms  cpu  27.2%  rss   134.9 MB  disk   251.3 MB
+  [18:12:04] hybrid        loaded   500,000 -> 1,000,000 keys       31,161 keys/s (pipelined)  dbsize=1,000,000
+  [18:12:15] hybrid        1,000,000 mixed_80_20 concurrent rep1       3,130 ops/s  mean   2.554 ms  p99    5.381 ms  cpu  28.1%  rss   257.2 MB  disk   282.1 MB
+  [18:12:20] hybrid        1,000,000 mixed_80_20 pipelined  rep1      33,500 ops/s  mean  11.925 ms  p99   27.055 ms  cpu  24.9%  rss   257.4 MB  disk   287.5 MB
+  [18:12:25] hybrid        1,000,000 write_50_50 concurrent rep1       2,827 ops/s  mean   2.828 ms  p99    4.908 ms  cpu  25.2%  rss   253.6 MB  disk   288.6 MB
+  [18:12:30] hybrid        1,000,000 write_50_50 pipelined  rep1      36,064 ops/s  mean  11.074 ms  p99   25.088 ms  cpu  32.7%  rss   254.9 MB  disk   306.3 MB
+  [18:13:13] hybrid        1,000,000 mixed_80_20 concurrent rep2       3,218 ops/s  mean   2.485 ms  p99    5.021 ms  cpu  26.3%  rss   254.5 MB  disk   390.2 MB
+  [18:13:18] hybrid        1,000,000 mixed_80_20 pipelined  rep2      33,467 ops/s  mean  11.938 ms  p99   26.508 ms  cpu  24.5%  rss   255.2 MB  disk   395.6 MB
+  [18:13:23] hybrid        1,000,000 write_50_50 concurrent rep2       2,887 ops/s  mean   2.769 ms  p99    4.759 ms  cpu  25.0%  rss   255.2 MB  disk   396.8 MB
+  [18:13:28] hybrid        1,000,000 write_50_50 pipelined  rep2      36,059 ops/s  mean  11.080 ms  p99   25.417 ms  cpu  27.9%  rss   255.9 MB  disk   411.2 MB
+  [18:13:33] hybrid        1,000,000 mixed_80_20 concurrent rep3       3,141 ops/s  mean   2.546 ms  p99    5.175 ms  cpu  25.4%  rss   255.9 MB  disk   411.7 MB
+  [18:13:38] hybrid        1,000,000 mixed_80_20 pipelined  rep3      32,990 ops/s  mean  12.111 ms  p99   28.659 ms  cpu  22.8%  rss   256.2 MB  disk   417.0 MB
+  [18:13:43] hybrid        1,000,000 write_50_50 concurrent rep3       2,781 ops/s  mean   2.875 ms  p99    5.166 ms  cpu  25.3%  rss   256.2 MB  disk   418.0 MB
+  [18:13:48] hybrid        1,000,000 write_50_50 pipelined  rep3      34,250 ops/s  mean  11.666 ms  p99   26.178 ms  cpu  27.7%  rss   256.8 MB  disk   431.7 MB
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 1 | workload=mixed_80_20 | access=concurrent | latency per op | mean of 3 repeat(s)
+----------------------------------------------------------------------------------------------------
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|      Keys | Mode         |   Throughput (ops/s) |   SD |   Mean (ms) |   P99 (ms) |   CPU (%) |   Peak RSS (MB) |   Disk (MB) |   Forks |   Errors |
++===========+==============+======================+======+=============+============+===========+=================+=============+=========+==========+
+|   100,000 | none         |                4,316 |   36 |        1.85 |       3.50 |     33.80 |           36.40 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | rdb          |                4,363 |   53 |        1.83 |       3.41 |     33.70 |           36.60 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-everysec |                3,130 |  103 |        2.56 |       5.11 |     25.50 |           37.20 |       43.40 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-always   |                2,476 |   74 |        3.23 |       6.39 |     19.70 |           37.10 |       62.50 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | hybrid       |                3,238 |   22 |        2.47 |       5.00 |     25.50 |           37.10 |       44.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | none         |                4,411 |   26 |        1.81 |       3.34 |     34.10 |          133.50 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | rdb          |                4,363 |   64 |        1.83 |       3.40 |     33.60 |          133.60 |       17.40 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-everysec |                3,207 |   16 |        2.49 |       5.00 |     25.80 |          134.30 |      155.20 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-always   |                2,516 |   24 |        3.18 |       6.25 |     20.20 |          134.10 |      152.70 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | hybrid       |                3,183 |   63 |        2.51 |       5.05 |     26.50 |          134.20 |      181.60 |       1 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | none         |                4,167 |  221 |        1.92 |       3.77 |     33.80 |          255.40 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | rdb          |                4,370 |   55 |        1.83 |       3.40 |     34.50 |          255.80 |       96.70 |       1 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-everysec |                3,184 |  125 |        2.51 |       5.07 |     26.00 |          257.30 |      266.20 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-always   |                2,577 |   92 |        3.10 |       6.09 |     20.40 |          256.10 |      264.80 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | hybrid       |                3,163 |   48 |        2.53 |       5.19 |     26.60 |          257.20 |      411.70 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 1 | workload=mixed_80_20 | access=pipelined | latency per 50-cmd batch | mean of 3 repeat(s)
+----------------------------------------------------------------------------------------------------
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|      Keys | Mode         |   Throughput (ops/s) |    SD |   Mean (ms) |   P99 (ms) |   CPU (%) |   Peak RSS (MB) |   Disk (MB) |   Forks |   Errors |
++===========+==============+======================+=======+=============+============+===========+=================+=============+=========+==========+
+|   100,000 | none         |               33,273 |   733 |       12.01 |      29.11 |     16.40 |           36.50 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | rdb          |               33,496 |   780 |       11.93 |      28.17 |     16.30 |           36.80 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-everysec |               33,034 |   596 |       12.10 |      27.73 |     22.10 |           37.20 |       48.80 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-always   |               30,356 | 2,670 |       13.23 |      31.41 |     22.80 |           37.10 |       79.30 |       1 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | hybrid       |               32,645 |   670 |       12.24 |      28.37 |     21.70 |           36.90 |       49.20 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | none         |               34,017 |   120 |       11.74 |      28.04 |     17.10 |          133.90 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | rdb          |               33,747 |   632 |       11.83 |      28.37 |     17.30 |          134.00 |       17.40 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-everysec |               33,314 |    96 |       11.99 |      27.97 |     23.10 |          134.50 |      160.50 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-always   |               32,599 | 1,241 |       12.27 |      27.54 |     23.30 |          134.50 |      158.10 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | hybrid       |               33,031 |   403 |       12.10 |      28.07 |     23.20 |          134.40 |      235.80 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | none         |               33,412 |   588 |       11.96 |      29.30 |     18.80 |          255.70 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | rdb          |               33,502 |   627 |       11.92 |      28.99 |     18.20 |          255.80 |      173.70 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-everysec |               33,261 |    89 |       12.01 |      27.96 |     23.80 |          257.90 |      271.60 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-always   |               32,833 |   182 |       12.17 |      26.85 |     24.20 |          256.20 |      270.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | hybrid       |               33,319 |   286 |       11.99 |      27.41 |     24.10 |          257.40 |      417.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 1 | workload=write_50_50 | access=concurrent | latency per op | mean of 3 repeat(s)
+----------------------------------------------------------------------------------------------------
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|      Keys | Mode         |   Throughput (ops/s) |   SD |   Mean (ms) |   P99 (ms) |   CPU (%) |   Peak RSS (MB) |   Disk (MB) |   Forks |   Errors |
++===========+==============+======================+======+=============+============+===========+=================+=============+=========+==========+
+|   100,000 | none         |                4,417 |    9 |        1.81 |       3.31 |     34.20 |           36.40 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | rdb          |                4,362 |  101 |        1.83 |       3.39 |     34.20 |           36.70 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-everysec |                2,817 |   19 |        2.84 |       4.86 |     25.10 |           37.20 |       49.90 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-always   |                2,029 |   99 |        3.95 |       6.64 |     18.20 |           37.00 |       48.80 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | hybrid       |                2,784 |   41 |        2.87 |       5.01 |     25.50 |           37.00 |       50.40 |       1 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | none         |                4,422 |   31 |        1.81 |       3.36 |     34.40 |          133.90 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | rdb          |                4,381 |   29 |        1.82 |       3.39 |     35.60 |          134.30 |       30.30 |       1 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-everysec |                2,786 |   36 |        2.87 |       5.13 |     24.90 |          134.50 |      161.60 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-always   |                2,182 |   10 |        3.66 |       6.12 |     18.80 |          134.60 |      159.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | hybrid       |                2,812 |   10 |        2.84 |       5.06 |     25.10 |          134.40 |      236.90 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | none         |                4,328 |   50 |        1.85 |       3.47 |     34.30 |          255.70 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | rdb          |                4,396 |   15 |        1.82 |       3.42 |     34.60 |          255.80 |      173.70 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-everysec |                2,829 |    3 |        2.83 |       4.86 |     25.00 |          257.90 |      272.70 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-always   |                2,172 |   13 |        3.68 |       6.15 |     18.90 |          256.20 |      270.90 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | hybrid       |                2,832 |   53 |        2.82 |       4.94 |     25.20 |          256.20 |      418.00 |       0 |        0 |
++-----------+--------------+----------------------+------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 1 | workload=write_50_50 | access=pipelined | latency per 50-cmd batch | mean of 3 repeat(s)
+----------------------------------------------------------------------------------------------------
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|      Keys | Mode         |   Throughput (ops/s) |    SD |   Mean (ms) |   P99 (ms) |   CPU (%) |   Peak RSS (MB) |   Disk (MB) |   Forks |   Errors |
++===========+==============+======================+=======+=============+============+===========+=================+=============+=========+==========+
+|   100,000 | none         |               36,529 |   547 |       10.94 |      26.31 |     18.40 |           36.50 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | rdb          |               36,159 |   505 |       11.05 |      26.07 |     19.00 |           36.80 |       11.50 |       1 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-everysec |               35,826 | 1,010 |       11.15 |      25.32 |     25.80 |           37.50 |       64.50 |       1 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | aof-always   |               33,625 | 1,492 |       11.89 |      26.95 |     25.20 |           37.10 |       62.20 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   100,000 | hybrid       |               35,962 |   163 |       11.11 |      25.39 |     25.80 |           37.20 |       65.60 |       1 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | none         |               37,015 |   255 |       10.79 |      25.94 |     19.40 |          134.50 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | rdb          |               36,417 |   657 |       10.97 |      26.32 |     20.00 |          134.70 |       86.90 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-everysec |               36,392 |   731 |       10.98 |      24.84 |     26.90 |          134.80 |      175.80 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | aof-always   |               35,245 |   195 |       11.33 |      24.55 |     26.50 |          135.00 |      173.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+|   500,000 | hybrid       |               35,817 | 1,197 |       11.16 |      25.86 |     26.80 |          134.90 |      251.30 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | none         |               34,650 | 4,024 |       11.64 |      28.11 |     21.40 |          256.20 |        0.00 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | rdb          |               36,316 |   966 |       11.01 |      26.39 |     21.00 |          256.10 |      173.70 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-everysec |               36,190 |   826 |       11.04 |      25.30 |     27.10 |          257.20 |      287.40 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | aof-always   |               35,569 |   615 |       11.23 |      24.50 |     27.20 |          256.90 |      285.40 |       0 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+| 1,000,000 | hybrid       |               35,458 | 1,046 |       11.27 |      25.56 |     29.40 |          256.80 |      431.70 |       1 |        0 |
++-----------+--------------+----------------------+-------+-------------+------------+-----------+-----------------+-------------+---------+----------+
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 1 | pipelined bulk load (incremental)
+----------------------------------------------------------------------------------------------------
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|      Keys | Mode         |   Keys loaded |   Load rate (keys/s) |   P99 batch (ms) |   Disk after (MB) |
++===========+==============+===============+======================+==================+===================+
+|   100,000 | none         |       100,000 |               50,568 |            30.80 |              0.00 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   100,000 | rdb          |       100,000 |               51,506 |            46.30 |              0.00 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   100,000 | aof-everysec |       100,000 |               29,371 |            52.24 |             22.20 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   100,000 | aof-always   |       100,000 |               25,475 |            49.65 |             22.20 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   100,000 | hybrid       |       100,000 |               30,251 |            48.28 |             22.20 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   500,000 | none         |       400,000 |               49,650 |            39.09 |              0.00 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   500,000 | rdb          |       400,000 |               52,022 |            32.60 |             17.40 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   500,000 | aof-everysec |       400,000 |               31,051 |            48.45 |            111.40 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   500,000 | aof-always   |       400,000 |               23,052 |            64.38 |            111.40 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+|   500,000 | hybrid       |       400,000 |               31,136 |            45.53 |            118.20 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+| 1,000,000 | none         |       500,000 |               51,595 |            30.68 |              0.00 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+| 1,000,000 | rdb          |       500,000 |               51,424 |            27.93 |             86.90 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+| 1,000,000 | aof-everysec |       500,000 |               31,155 |            46.59 |            349.30 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+| 1,000,000 | aof-always   |       500,000 |               24,478 |            57.11 |            359.30 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+| 1,000,000 | hybrid       |       500,000 |               31,161 |            47.88 |            430.80 |
++-----------+--------------+---------------+----------------------+------------------+-------------------+
+  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\benchmark_scalability.csv
+  [18:13:49] experiment 1 finished in 20.7 min
+
+====================================================================================================
+  EXPERIMENT 2 | BACKGROUND PERSISTENCE: FORK COPY-ON-WRITE MEMORY AND LATENCY
+====================================================================================================
+  keys=500,000  baseline=5.0s  window=15.0s  trigger at +2.0s  clients=8  workload=write_50_50 concurrent
+
+----------------------------------------------------------------------------------------------------
+  Exp 2 | mode=none | fork command=BGSAVE
+----------------------------------------------------------------------------------------------------
+  [18:14:30] none          BGSAVE       fork    6.43 ms  bg    20839 ms  RSS   132.6 ->   133.1 MB  CoW    89.1 MB  P99 3.464 -> 3.714 ms  status=ok
+
+----------------------------------------------------------------------------------------------------
+  Exp 2 | mode=rdb | fork command=BGSAVE
+----------------------------------------------------------------------------------------------------
+  [18:15:12] rdb           BGSAVE       fork    7.97 ms  bg    21046 ms  RSS   132.8 ->   133.0 MB  CoW    88.4 MB  P99 3.526 -> 3.807 ms  status=ok
+
+----------------------------------------------------------------------------------------------------
+  Exp 2 | mode=aof-everysec | fork command=BGREWRITEAOF
+----------------------------------------------------------------------------------------------------
+  [18:16:11] aof-everysec  BGREWRITEAOF fork    3.65 ms  bg    25836 ms  RSS   134.7 ->   134.8 MB  CoW    72.2 MB  P99 5.294 -> 5.482 ms  status=ok
+
+----------------------------------------------------------------------------------------------------
+  Exp 2 | mode=aof-always | fork command=BGREWRITEAOF
+----------------------------------------------------------------------------------------------------
+  [18:17:13] aof-always    BGREWRITEAOF fork    4.30 ms  bg    25170 ms  RSS   134.6 ->   134.7 MB  CoW    65.7 MB  P99 6.369 -> 6.515 ms  status=ok
+
+----------------------------------------------------------------------------------------------------
+  Exp 2 | mode=hybrid | fork command=BGREWRITEAOF
+----------------------------------------------------------------------------------------------------
+  [18:18:05] hybrid        BGREWRITEAOF fork    4.20 ms  bg    20897 ms  RSS   134.8 ->   134.8 MB  CoW    75.3 MB  P99 5.209 -> 5.257 ms  status=ok
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 2 | fork copy-on-write overhead under concurrent 50/50 write load
+----------------------------------------------------------------------------------------------------
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+| Mode         | Command      |   Fork (ms) |   BG job (ms) |   Base RSS (MB) |   Peak RSS (MB) |   CoW (MB) |   Cgroup base (MB) |   Cgroup peak (MB) |   Base P99 (ms) |   Fork P99 (ms) |   P99 delta (%) | Status   |
++==============+==============+=============+===============+=================+=================+============+====================+====================+=================+=================+=================+==========+
+| none         | BGSAVE       |        6.43 |         20839 |          132.60 |          133.10 |      89.10 |             128.20 |             219.10 |            3.46 |            3.71 |            7.20 | ok       |
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+| rdb          | BGSAVE       |        7.97 |         21046 |          132.80 |          133.00 |      88.40 |             129.80 |             218.70 |            3.53 |            3.81 |            7.90 | ok       |
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+| aof-everysec | BGREWRITEAOF |        3.65 |         25836 |          134.70 |          134.80 |      72.20 |             130.60 |             202.70 |            5.29 |            5.48 |            3.60 | ok       |
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+| aof-always   | BGREWRITEAOF |        4.30 |         25170 |          134.60 |          134.70 |      65.70 |             130.40 |             195.70 |            6.37 |            6.51 |            2.30 | ok       |
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+| hybrid       | BGREWRITEAOF |        4.20 |         20897 |          134.80 |          134.80 |      75.30 |             131.10 |             205.70 |            5.21 |            5.26 |            0.90 | ok       |
++--------------+--------------+-------------+---------------+-----------------+-----------------+------------+--------------------+--------------------+-----------------+-----------------+-----------------+----------+
+  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\benchmark_fork_overhead.csv
+  [18:18:05] experiment 2 finished in 4.3 min
+
+====================================================================================================
+  EXPERIMENT 3 | CRASH RECOVERY: SIGKILL, FILE INTEGRITY, RTO, RPO AND CHECKSUMS
+====================================================================================================
+  base keys=200,000  tracked acknowledged writes=10,000  repeats=3
+  [18:18:05] building expected post-crash state and reference SHA-256 ...
+  [18:18:06] reference sha256 = 03fc1383a0eaa4ca30cd4b0823f79df4aab96a4d1a79bda201e5ea35da7ad0f9
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 1/3 | mode=none (no RDB save points, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:18:23] 10,000 tracked writes acknowledged in 11.53 s (mean 1.150 ms); killing container NOW
+  [18:18:26] files at crash: none
+  [18:18:26] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:18:26] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:18:29] RTO 407 ms (Redis load nan ms) | keys 0 | lost acked writes 10,000/10,000 (100.00%) | checksum match 0.00% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 1/3 | mode=rdb (RDB save 60 1000, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:18:42] checkpoint BGSAVE completed in 7,693 ms
+  [18:18:53] 10,000 tracked writes acknowledged in 11.58 s (mean 1.156 ms); killing container NOW
+  [18:18:58] files at crash: dump.rdb=34.5MB
+  [18:18:58] redis-check-rdb: PASS       [info] 0 already expired
+  [18:18:58] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:19:08] RTO 3,548 ms (Redis load 3,223.0 ms) | keys 200,000 | lost acked writes 10,000/10,000 (100.00%) | checksum match 95.24% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 1/3 | mode=aof-everysec (no RDB save points, AOF fsync=everysec, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:19:25] checkpoint BGREWRITEAOF completed in 9,871 ms
+  [18:19:45] 10,000 tracked writes acknowledged in 19.93 s (mean 1.990 ms); killing container NOW
+  [18:19:51] files at crash: appendonly.aof.20.base.aof=44.5MB, appendonly.aof.20.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:19:51] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:19:51] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:20:03] RTO 5,170 ms (Redis load 4,793.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 1/3 | mode=aof-always (no RDB save points, AOF fsync=always, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:20:21] checkpoint BGREWRITEAOF completed in 9,675 ms
+  [18:20:47] 10,000 tracked writes acknowledged in 25.32 s (mean 2.529 ms); killing container NOW
+  [18:20:53] files at crash: appendonly.aof.20.base.aof=44.5MB, appendonly.aof.20.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:20:53] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:20:53] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:21:04] RTO 5,217 ms (Redis load 4,856.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 1/3 | mode=hybrid (RDB save 60 1000, AOF fsync=everysec, RDB preamble)
+----------------------------------------------------------------------------------------------------
+  [18:21:20] checkpoint BGREWRITEAOF completed in 7,768 ms
+  [18:21:39] 10,000 tracked writes acknowledged in 19.84 s (mean 1.981 ms); killing container NOW
+  [18:21:45] files at crash: appendonly.aof.23.base.rdb=34.5MB, appendonly.aof.23.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB, dump.rdb=0.0MB
+  [18:21:45] redis-check-rdb: PASS       [info] 0 already expired
+  [18:21:45] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:21:54] RTO 3,661 ms (Redis load 3,318.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 2/3 | mode=none (no RDB save points, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:22:11] 10,000 tracked writes acknowledged in 11.67 s (mean 1.164 ms); killing container NOW
+  [18:22:13] files at crash: none
+  [18:22:13] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:22:13] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:22:17] RTO 332 ms (Redis load nan ms) | keys 0 | lost acked writes 10,000/10,000 (100.00%) | checksum match 0.00% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 2/3 | mode=rdb (RDB save 60 1000, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:22:29] checkpoint BGSAVE completed in 7,635 ms
+  [18:22:41] 10,000 tracked writes acknowledged in 11.60 s (mean 1.158 ms); killing container NOW
+  [18:22:46] files at crash: dump.rdb=34.5MB
+  [18:22:46] redis-check-rdb: PASS       [info] 0 already expired
+  [18:22:46] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:22:56] RTO 3,721 ms (Redis load 3,409.0 ms) | keys 200,000 | lost acked writes 10,000/10,000 (100.00%) | checksum match 95.24% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 2/3 | mode=aof-everysec (no RDB save points, AOF fsync=everysec, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:23:15] checkpoint BGREWRITEAOF completed in 10,296 ms
+  [18:23:35] 10,000 tracked writes acknowledged in 20.27 s (mean 2.024 ms); killing container NOW
+  [18:23:42] files at crash: appendonly.aof.22.base.aof=44.5MB, appendonly.aof.22.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:23:42] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:23:42] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:23:54] RTO 5,587 ms (Redis load 5,234.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 2/3 | mode=aof-always (no RDB save points, AOF fsync=always, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:24:14] checkpoint BGREWRITEAOF completed in 10,289 ms
+  [18:24:42] 10,000 tracked writes acknowledged in 27.59 s (mean 2.756 ms); killing container NOW
+  [18:24:48] files at crash: appendonly.aof.22.base.aof=44.5MB, appendonly.aof.22.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:24:48] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:24:48] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:24:59] RTO 5,161 ms (Redis load 4,793.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 2/3 | mode=hybrid (RDB save 60 1000, AOF fsync=everysec, RDB preamble)
+----------------------------------------------------------------------------------------------------
+  [18:25:15] checkpoint BGREWRITEAOF completed in 7,769 ms
+  [18:25:35] 10,000 tracked writes acknowledged in 19.85 s (mean 1.982 ms); killing container NOW
+  [18:25:40] files at crash: appendonly.aof.25.base.rdb=34.5MB, appendonly.aof.25.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB, dump.rdb=0.0MB
+  [18:25:40] redis-check-rdb: PASS       [info] 0 already expired
+  [18:25:40] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:25:50] RTO 3,628 ms (Redis load 3,266.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 3/3 | mode=none (no RDB save points, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:26:07] 10,000 tracked writes acknowledged in 11.65 s (mean 1.163 ms); killing container NOW
+  [18:26:09] files at crash: none
+  [18:26:09] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:26:09] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:26:12] RTO 331 ms (Redis load nan ms) | keys 0 | lost acked writes 10,000/10,000 (100.00%) | checksum match 0.00% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 3/3 | mode=rdb (RDB save 60 1000, AOF off)
+----------------------------------------------------------------------------------------------------
+  [18:26:25] checkpoint BGSAVE completed in 7,898 ms
+  [18:26:37] 10,000 tracked writes acknowledged in 11.85 s (mean 1.182 ms); killing container NOW
+  [18:26:42] files at crash: dump.rdb=34.5MB
+  [18:26:42] redis-check-rdb: PASS       [info] 0 already expired
+  [18:26:42] redis-check-aof: N/A        NO AOF manifest (nothing to check)
+  [18:26:52] RTO 3,784 ms (Redis load 3,451.0 ms) | keys 200,000 | lost acked writes 10,000/10,000 (100.00%) | checksum match 95.24% | digest MISMATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 3/3 | mode=aof-everysec (no RDB save points, AOF fsync=everysec, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:27:10] checkpoint BGREWRITEAOF completed in 9,856 ms
+  [18:27:30] 10,000 tracked writes acknowledged in 19.76 s (mean 1.973 ms); killing container NOW
+  [18:27:36] files at crash: appendonly.aof.24.base.aof=44.5MB, appendonly.aof.24.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:27:36] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:27:36] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:27:47] RTO 5,136 ms (Redis load 4,782.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 3/3 | mode=aof-always (no RDB save points, AOF fsync=always, pure RESP log)
+----------------------------------------------------------------------------------------------------
+  [18:28:06] checkpoint BGREWRITEAOF completed in 9,832 ms
+  [18:28:31] 10,000 tracked writes acknowledged in 25.26 s (mean 2.523 ms); killing container NOW
+  [18:28:37] files at crash: appendonly.aof.24.base.aof=44.5MB, appendonly.aof.24.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB
+  [18:28:37] redis-check-rdb: N/A        NO dump.rdb (nothing to check)
+  [18:28:37] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:28:49] RTO 5,207 ms (Redis load 4,873.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  Exp 3 | repeat 3/3 | mode=hybrid (RDB save 60 1000, AOF fsync=everysec, RDB preamble)
+----------------------------------------------------------------------------------------------------
+  [18:29:04] checkpoint BGREWRITEAOF completed in 7,667 ms
+  [18:29:24] 10,000 tracked writes acknowledged in 19.95 s (mean 1.992 ms); killing container NOW
+  [18:29:30] files at crash: appendonly.aof.27.base.rdb=34.5MB, appendonly.aof.27.incr.aof=1.1MB, appendonly.aof.manifest=0.0MB, dump.rdb=0.0MB
+  [18:29:30] redis-check-rdb: PASS       [info] 0 already expired
+  [18:29:30] redis-check-aof: PASS       All AOF files and manifest are valid
+  [18:29:39] RTO 3,649 ms (Redis load 3,314.0 ms) | keys 210,000 | lost acked writes 0/10,000 (0.00%) | checksum match 100.00% | digest MATCH
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 3 | crash recovery (mean of 3 repeat(s))
+----------------------------------------------------------------------------------------------------
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+| Mode         |   RTO (ms) |   SD |   Load (ms) |   Lost writes |   RPO (%) |   Dataset loss (%) |   Checksum (%) | SHA-256   |   Disk (MB) |   Write (ms) | check-rdb   | check-aof   |
++==============+============+======+=============+===============+===========+====================+================+===========+=============+==============+=============+=============+
+| none         |        357 |   43 |      nan    |        10,000 |    100.00 |             100.00 |           0.00 | MISMATCH  |        0.00 |         1.16 | N/A         | N/A         |
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+| rdb          |      3,684 |  123 |     3361.00 |        10,000 |    100.00 |               4.76 |          95.24 | MISMATCH  |       34.50 |         1.17 | PASS        | N/A         |
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+| aof-everysec |      5,297 |  251 |     4936.30 |             0 |      0.00 |               0.00 |         100.00 | MATCH     |       45.60 |         2.00 | N/A         | PASS        |
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+| aof-always   |      5,195 |   30 |     4840.70 |             0 |      0.00 |               0.00 |         100.00 | MATCH     |       45.60 |         2.60 | N/A         | PASS        |
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+| hybrid       |      3,646 |   16 |     3299.30 |             0 |      0.00 |               0.00 |         100.00 | MATCH     |       35.70 |         1.99 | PASS        | PASS        |
++--------------+------------+------+-------------+---------------+-----------+--------------------+----------------+-----------+-------------+--------------+-------------+-------------+
+  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\benchmark_crash_recovery.csv
+  -> raw integrity evidence in C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\integrity_checks
+  [18:29:40] experiment 3 finished in 11.6 min
+
+====================================================================================================
+  EXPERIMENT 4 | ACCESS CONTROL: REDIS ACL RBAC ENFORCEMENT AND OVERHEAD
+====================================================================================================
+  policy matrix on redis-hybrid:6385  |  overhead on redis-none:6381  keys=100,000  duration=5.0s  repeats=3  auth samples=500
+
+----------------------------------------------------------------------------------------------------
+  Exp 4A | least-privilege policy matrix (exec = real command, dryrun = ACL DRYRUN as admin)
+----------------------------------------------------------------------------------------------------
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| User            | Test                  | Method   | Expected   | Actual   | Result   | Server reply                                               |
++=================+=======================+==========+============+==========+==========+============================================================+
+| default         | SET app:* key         | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| default         | CONFIG GET save       | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| default         | FLUSHALL              | dryrun   | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | SET app:* key         | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | GET app:* key         | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | HSET app:* hash       | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | PING                  | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | GET key outside app:* | exec     | DENY       | DENY     | PASS     | NOPERM No permissions to access a key                      |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | BGSAVE                | exec     | DENY       | DENY     | PASS     | NOPERM User app_client has no permissions to run the 'bgsa |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | BGREWRITEAOF          | exec     | DENY       | DENY     | PASS     | NOPERM User app_client has no permissions to run the 'bgre |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | CONFIG GET save       | exec     | DENY       | DENY     | PASS     | NOPERM User app_client has no permissions to run the 'conf |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | KEYS * (@dangerous)   | exec     | DENY       | DENY     | PASS     | NOPERM User app_client has no permissions to run the 'keys |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | FLUSHALL              | dryrun   | DENY       | DENY     | PASS     | User app_client has no permissions to run the 'flushall' c |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | SHUTDOWN              | dryrun   | DENY       | DENY     | PASS     | User app_client has no permissions to run the 'shutdown' c |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | ACL SETUSER           | dryrun   | DENY       | DENY     | PASS     | User app_client has no permissions to run the 'acl|setuser |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | BGSAVE                | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | BGREWRITEAOF          | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | LASTSAVE              | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | INFO persistence      | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | CONFIG GET appendonly | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | GET app:* key         | exec     | DENY       | DENY     | PASS     | NOPERM User backup_operator has no permissions to run the  |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | SET app:* key         | exec     | DENY       | DENY     | PASS     | NOPERM User backup_operator has no permissions to run the  |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | CONFIG SET appendonly | dryrun   | DENY       | DENY     | PASS     | User backup_operator has no permissions to run the 'config |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | FLUSHALL              | dryrun   | DENY       | DENY     | PASS     | User backup_operator has no permissions to run the 'flusha |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | SHUTDOWN              | dryrun   | DENY       | DENY     | PASS     | User backup_operator has no permissions to run the 'shutdo |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | ACL SETUSER           | dryrun   | DENY       | DENY     | PASS     | User backup_operator has no permissions to run the 'acl|se |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| admin_user      | CONFIG GET save       | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| admin_user      | BGSAVE                | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| admin_user      | SET app:* key         | exec     | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| admin_user      | SHUTDOWN              | dryrun   | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| admin_user      | ACL SETUSER           | dryrun   | ALLOW      | ALLOW    | PASS     | OK                                                         |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| app_client      | AUTH wrong password   | auth     | DENY       | DENY     | PASS     | AUTH invalid username-password pair or user is disabled.   |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| backup_operator | AUTH wrong password   | auth     | DENY       | DENY     | PASS     | AUTH invalid username-password pair or user is disabled.   |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
+| intruder        | AUTH unknown user     | auth     | DENY       | DENY     | PASS     | AUTH invalid username-password pair or user is disabled.   |
++-----------------+-----------------------+----------+------------+----------+----------+------------------------------------------------------------+
++-----------------+---------------------+-----------------+
+| User            | Policies enforced   |   Pass rate (%) |
++=================+=====================+=================+
+| default         | 3/3                 |          100.00 |
++-----------------+---------------------+-----------------+
+| app_client      | 13/13               |          100.00 |
++-----------------+---------------------+-----------------+
+| backup_operator | 12/12               |          100.00 |
++-----------------+---------------------+-----------------+
+| admin_user      | 5/5                 |          100.00 |
++-----------------+---------------------+-----------------+
+| intruder        | 1/1                 |          100.00 |
++-----------------+---------------------+-----------------+
+  unauthorized executions: 0   denied exec/auth attempts: 10   ACL LOG entries: 10  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\acl_log.json
+  [18:29:50] default          mixed_80_20    rep1       4,373 ops/s  mean 1.828 ms  p99 3.356 ms  errors 0
+  [18:29:56] app_client       mixed_80_20    rep1       4,344 ops/s  mean 1.840 ms  p99 3.483 ms  errors 0
+  [18:30:01] admin_user       mixed_80_20    rep1       4,400 ops/s  mean 1.817 ms  p99 3.355 ms  errors 0
+  [18:30:06] default          admin_lastsave rep1       5,015 ops/s  mean 1.594 ms  p99 2.844 ms  errors 0
+  [18:30:11] backup_operator  admin_lastsave rep1       4,991 ops/s  mean 1.602 ms  p99 2.802 ms  errors 0
+  [18:30:15] app_client       connect+auth   rep1         133 conn/s  mean 7.530 ms  p99 27.801 ms
+  [18:30:18] backup_operator  connect+auth   rep1         145 conn/s  mean 6.917 ms  p99 27.032 ms
+  [18:30:22] admin_user       connect+auth   rep1         156 conn/s  mean 6.424 ms  p99 27.637 ms
+  [18:30:24] default          connect+auth   rep1         228 conn/s  mean 4.378 ms  p99 27.463 ms
+  [18:30:29] app_client       mixed_80_20    rep2       4,368 ops/s  mean 1.830 ms  p99 3.459 ms  errors 0
+  [18:30:34] admin_user       mixed_80_20    rep2       4,392 ops/s  mean 1.820 ms  p99 3.384 ms  errors 0
+  [18:30:39] default          mixed_80_20    rep2       4,417 ops/s  mean 1.810 ms  p99 3.381 ms  errors 0
+  [18:30:44] backup_operator  admin_lastsave rep2       4,958 ops/s  mean 1.612 ms  p99 2.910 ms  errors 0
+  [18:30:49] default          admin_lastsave rep2       5,019 ops/s  mean 1.593 ms  p99 2.815 ms  errors 0
+  [18:30:53] backup_operator  connect+auth   rep2         149 conn/s  mean 6.717 ms  p99 27.895 ms
+  [18:30:56] admin_user       connect+auth   rep2         145 conn/s  mean 6.903 ms  p99 27.605 ms
+  [18:30:59] default          connect+auth   rep2         193 conn/s  mean 5.185 ms  p99 27.186 ms
+  [18:31:03] app_client       connect+auth   rep2         133 conn/s  mean 7.537 ms  p99 28.148 ms
+  [18:31:08] admin_user       mixed_80_20    rep3       4,407 ops/s  mean 1.814 ms  p99 3.386 ms  errors 0
+  [18:31:13] default          mixed_80_20    rep3       4,406 ops/s  mean 1.815 ms  p99 3.378 ms  errors 0
+  [18:31:18] app_client       mixed_80_20    rep3       4,401 ops/s  mean 1.817 ms  p99 3.290 ms  errors 0
+  [18:31:23] default          admin_lastsave rep3       4,999 ops/s  mean 1.599 ms  p99 2.895 ms  errors 0
+  [18:31:28] backup_operator  admin_lastsave rep3       5,064 ops/s  mean 1.579 ms  p99 2.818 ms  errors 0
+  [18:31:32] admin_user       connect+auth   rep3         141 conn/s  mean 7.091 ms  p99 27.855 ms
+  [18:31:35] default          connect+auth   rep3         168 conn/s  mean 5.950 ms  p99 27.142 ms
+  [18:31:38] app_client       connect+auth   rep3         159 conn/s  mean 6.292 ms  p99 26.934 ms
+  [18:31:42] backup_operator  connect+auth   rep3         161 conn/s  mean 6.219 ms  p99 28.285 ms
+
+----------------------------------------------------------------------------------------------------
+  SUMMARY Exp 4B | ACL overhead vs unauthenticated default user (mean of 3 repeat(s))
+----------------------------------------------------------------------------------------------------
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| Workload          | User            |   Throughput (ops/s) |   Delta (%) |   Mean (ms) |   Delta mean (ms) |   P99 (ms) |   Errors | < 5 % budget   |
++===================+=================+======================+=============+=============+===================+============+==========+================+
+| mixed_80_20       | default         |                4,399 |        0.00 |        1.82 |              0.00 |       3.37 |        0 | -              |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| mixed_80_20       | app_client      |                4,371 |       -0.62 |        1.83 |              0.01 |       3.41 |        0 | YES            |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| mixed_80_20       | admin_user      |                4,400 |        0.02 |        1.82 |             -0.00 |       3.38 |        0 | YES            |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| admin_lastsave    | default         |                5,011 |        0.00 |        1.59 |              0.00 |       2.85 |        0 | -              |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| admin_lastsave    | backup_operator |                5,004 |       -0.13 |        1.60 |              0.00 |       2.84 |        0 | YES            |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| connect_auth_ping | app_client      |                  141 |      -27.99 |        7.12 |              1.95 |      27.63 |        0 | NO             |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| connect_auth_ping | backup_operator |                  151 |      -22.93 |        6.62 |              1.45 |      27.74 |        0 | NO             |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| connect_auth_ping | admin_user      |                  147 |      -25.08 |        6.81 |              1.64 |      27.70 |        0 | NO             |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+| connect_auth_ping | default         |                  196 |        0.00 |        5.17 |              0.00 |      27.26 |        0 | -              |
++-------------------+-----------------+----------------------+-------------+-------------+-------------------+------------+----------+----------------+
+  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\benchmark_acl_rbac.csv
+  -> C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results\benchmark_acl_policy.csv
+  [18:31:42] experiment 4 finished in 2.0 min
+
+====================================================================================================
+  ALL DONE in 38.6 min  |  results in C:\Users\daryl\Desktop\SEG2102 FINAL ASSIGNMENT\redis-persistence-benchmark\results
+====================================================================================================
+  next: python generate_ieee_figures.py

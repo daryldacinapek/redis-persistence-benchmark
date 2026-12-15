@@ -1,0 +1,3 @@
+/data/appendonlydir/appendonly.aof.24.base.aof|46666058
+/data/appendonlydir/appendonly.aof.24.incr.aof|1187810
+/data/appendonlydir/appendonly.aof.manifest|92

@@ -1,0 +1,76 @@
+# =============================================================================
+# Redis persistence trade-off testbed (SEG2102 Final Assessment)
+#
+# Five isolated Redis 7.2 instances, one per persistence mode, with identical
+# resource limits so the only independent variable is the persistence policy.
+#
+#   redis-none          127.0.0.1:6381  volatile baseline (no RDB, no AOF)
+#   redis-rdb           127.0.0.1:6382  RDB snapshots (save 60 1000)
+#   redis-aof-everysec  127.0.0.1:6383  AOF, fsync once per second
+#   redis-aof-always    127.0.0.1:6384  AOF, fsync on every write
+#   redis-hybrid        127.0.0.1:6385  RDB + AOF with RDB preamble
+#
+# Ports are bound to 127.0.0.1 only, so the lab passwords in config/users.acl
+# are never reachable from the network.
+# =============================================================================
+name: redis-persistence-bench
+
+x-redis-common: &redis-common
+  image: redis:7.2
+  restart: "no"            # a docker kill must stay a crash; the benchmark restarts it
+  mem_limit: 2g
+  memswap_limit: 2g        # no swap, so fork copy-on-write pressure is real RAM
+  cpus: "2.0"
+  command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+  stop_grace_period: 30s
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  redis-none:
+    <<: *redis-common
+    container_name: redis-none
+    ports: ["127.0.0.1:6381:6379"]
+    volumes:
+      - ./data/none:/data
+      - ./config/redis-none.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./config/users.acl:/usr/local/etc/redis/users.acl:ro
+
+  redis-rdb:
+    <<: *redis-common
+    container_name: redis-rdb
+    ports: ["127.0.0.1:6382:6379"]
+    volumes:
+      - ./data/rdb:/data
+      - ./config/redis-rdb.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./config/users.acl:/usr/local/etc/redis/users.acl:ro
+
+  redis-aof-everysec:
+    <<: *redis-common
+    container_name: redis-aof-everysec
+    ports: ["127.0.0.1:6383:6379"]
+    volumes:
+      - ./data/aof_everysec:/data
+      - ./config/redis-aof-everysec.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./config/users.acl:/usr/local/etc/redis/users.acl:ro
+
+  redis-aof-always:
+    <<: *redis-common
+    container_name: redis-aof-always
+    ports: ["127.0.0.1:6384:6379"]
+    volumes:
+      - ./data/aof_always:/data
+      - ./config/redis-aof-always.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./config/users.acl:/usr/local/etc/redis/users.acl:ro
+
+  redis-hybrid:
+    <<: *redis-common
+    container_name: redis-hybrid
+    ports: ["127.0.0.1:6385:6379"]
+    volumes:
+      - ./data/hybrid:/data
+      - ./config/redis-hybrid.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./config/users.acl:/usr/local/etc/redis/users.acl:ro

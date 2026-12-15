@@ -1,0 +1,12 @@
+[offset 0] Checking RDB file /data/dump.rdb
+[offset 27] AUX FIELD redis-ver = '7.2.17'
+[offset 41] AUX FIELD redis-bits = '64'
+[offset 53] AUX FIELD ctime = '1797330142'
+[offset 68] AUX FIELD used-mem = '51549792'
+[offset 80] AUX FIELD aof-base = '0'
+[offset 82] Selecting DB ID 0
+[offset 36201811] Checksum OK
+[offset 36201811] \o/ RDB looks OK! \o/
+[info] 200000 keys read
+[info] 0 expires
+[info] 0 already expired

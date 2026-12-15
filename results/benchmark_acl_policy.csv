@@ -1,0 +1,35 @@
+user,test,method,command,expected,actual,passed,detail
+default,SET app:* key,exec,SET app:acl:default 1,ALLOW,ALLOW,True,OK
+default,CONFIG GET save,exec,CONFIG GET save,ALLOW,ALLOW,True,OK
+default,FLUSHALL,dryrun,ACL DRYRUN default FLUSHALL,ALLOW,ALLOW,True,OK
+app_client,SET app:* key,exec,SET app:acl:probe v1,ALLOW,ALLOW,True,OK
+app_client,GET app:* key,exec,GET app:acl:probe,ALLOW,ALLOW,True,OK
+app_client,HSET app:* hash,exec,HSET app:acl:acct balance 10.00,ALLOW,ALLOW,True,OK
+app_client,PING,exec,PING,ALLOW,ALLOW,True,OK
+app_client,GET key outside app:*,exec,GET secret:payroll,DENY,DENY,True,NOPERM No permissions to access a key
+app_client,BGSAVE,exec,BGSAVE,DENY,DENY,True,NOPERM User app_client has no permissions to run the 'bgsave' command
+app_client,BGREWRITEAOF,exec,BGREWRITEAOF,DENY,DENY,True,NOPERM User app_client has no permissions to run the 'bgrewriteaof' command
+app_client,CONFIG GET save,exec,CONFIG GET save,DENY,DENY,True,NOPERM User app_client has no permissions to run the 'config|get' command
+app_client,KEYS * (@dangerous),exec,KEYS *,DENY,DENY,True,NOPERM User app_client has no permissions to run the 'keys' command
+app_client,FLUSHALL,dryrun,ACL DRYRUN app_client FLUSHALL,DENY,DENY,True,User app_client has no permissions to run the 'flushall' command
+app_client,SHUTDOWN,dryrun,ACL DRYRUN app_client SHUTDOWN,DENY,DENY,True,User app_client has no permissions to run the 'shutdown' command
+app_client,ACL SETUSER,dryrun,ACL DRYRUN app_client ACL SETUSER rogue on,DENY,DENY,True,User app_client has no permissions to run the 'acl|setuser' command
+backup_operator,BGSAVE,exec,BGSAVE,ALLOW,ALLOW,True,OK
+backup_operator,BGREWRITEAOF,exec,BGREWRITEAOF,ALLOW,ALLOW,True,OK
+backup_operator,LASTSAVE,exec,LASTSAVE,ALLOW,ALLOW,True,OK
+backup_operator,INFO persistence,exec,INFO persistence,ALLOW,ALLOW,True,OK
+backup_operator,CONFIG GET appendonly,exec,CONFIG GET appendonly,ALLOW,ALLOW,True,OK
+backup_operator,GET app:* key,exec,GET app:acl:probe,DENY,DENY,True,NOPERM User backup_operator has no permissions to run the 'get' command
+backup_operator,SET app:* key,exec,SET app:acl:probe tampered,DENY,DENY,True,NOPERM User backup_operator has no permissions to run the 'set' command
+backup_operator,CONFIG SET appendonly,dryrun,ACL DRYRUN backup_operator CONFIG SET appendonly no,DENY,DENY,True,User backup_operator has no permissions to run the 'config|set' command
+backup_operator,FLUSHALL,dryrun,ACL DRYRUN backup_operator FLUSHALL,DENY,DENY,True,User backup_operator has no permissions to run the 'flushall' command
+backup_operator,SHUTDOWN,dryrun,ACL DRYRUN backup_operator SHUTDOWN,DENY,DENY,True,User backup_operator has no permissions to run the 'shutdown' command
+backup_operator,ACL SETUSER,dryrun,ACL DRYRUN backup_operator ACL SETUSER rogue on,DENY,DENY,True,User backup_operator has no permissions to run the 'acl|setuser' command
+admin_user,CONFIG GET save,exec,CONFIG GET save,ALLOW,ALLOW,True,OK
+admin_user,BGSAVE,exec,BGSAVE,ALLOW,ALLOW,True,OK
+admin_user,SET app:* key,exec,SET app:acl:admin 1,ALLOW,ALLOW,True,OK
+admin_user,SHUTDOWN,dryrun,ACL DRYRUN admin_user SHUTDOWN,ALLOW,ALLOW,True,OK
+admin_user,ACL SETUSER,dryrun,ACL DRYRUN admin_user ACL SETUSER rogue on,ALLOW,ALLOW,True,OK
+app_client,AUTH wrong password,auth,AUTH app_client <wrong>,DENY,DENY,True,AUTH invalid username-password pair or user is disabled.
+backup_operator,AUTH wrong password,auth,AUTH backup_operator <wrong>,DENY,DENY,True,AUTH invalid username-password pair or user is disabled.
+intruder,AUTH unknown user,auth,AUTH intruder <wrong>,DENY,DENY,True,AUTH invalid username-password pair or user is disabled.

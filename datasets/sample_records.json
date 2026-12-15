@@ -1,0 +1,56 @@
+[
+  {
+    "key": "app:session:0000000",
+    "type": "string",
+    "value": "{\"session_id\":0,\"user_id\":180325,\"cart_total\":\"90.18\",\"currency\":\"IDR\",\"items\":4,\"device\":\"android\",\"country\":\"MY\",\"status\":\"refunded\",\"channel\":\"organic\",\"last_seen_ts\":1740421980}"
+  },
+  {
+    "key": "app:account:0000001",
+    "type": "hash",
+    "value": {
+      "account_id": "ACC000000001",
+      "owner": "Arjun Abdullah",
+      "balance": "33225.80",
+      "currency": "EUR",
+      "tier": "basic",
+      "kyc": "manual-review",
+      "updated_ts": "1737063579"
+    }
+  },
+  {
+    "key": "app:session:0000002",
+    "type": "string",
+    "value": "{\"session_id\":2,\"user_id\":689114,\"cart_total\":\"195.83\",\"currency\":\"IDR\",\"items\":11,\"device\":\"web\",\"country\":\"TH\",\"status\":\"browsing\",\"channel\":\"email\",\"last_seen_ts\":1737748528}"
+  },
+  {
+    "key": "app:account:0000003",
+    "type": "hash",
+    "value": {
+      "account_id": "ACC000000003",
+      "owner": "Arjun Muthu",
+      "balance": "36211.39",
+      "currency": "IDR",
+      "tier": "gold",
+      "kyc": "manual-review",
+      "updated_ts": "1740724733"
+    }
+  },
+  {
+    "key": "app:session:0000004",
+    "type": "string",
+    "value": "{\"session_id\":4,\"user_id\":489713,\"cart_total\":\"123.63\",\"currency\":\"SGD\",\"items\":11,\"device\":\"ios\",\"country\":\"MY\",\"status\":\"checkout\",\"channel\":\"referral\",\"last_seen_ts\":1738233176}"
+  },
+  {
+    "key": "app:account:0000005",
+    "type": "hash",
+    "value": {
+      "account_id": "ACC000000005",
+      "owner": "Daniel Ismail",
+      "balance": "4021.65",
+      "currency": "USD",
+      "tier": "gold",
+      "kyc": "manual-review",
+      "updated_ts": "1743358258"
+    }
+  }
+]

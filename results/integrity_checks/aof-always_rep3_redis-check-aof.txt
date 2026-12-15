@@ -1,0 +1,8 @@
+Start checking Multi Part AOF
+Start to check BASE AOF (RESP format).
+AOF analyzed: filename=appendonly.aof.24.base.aof, size=46666058, ok_up_to=46666058, ok_up_to_line=4000006, diff=0
+BASE AOF appendonly.aof.24.base.aof is valid
+Start to check INCR files.
+AOF analyzed: filename=appendonly.aof.24.incr.aof, size=1187810, ok_up_to=1187810, ok_up_to_line=4070011, diff=0
+INCR AOF appendonly.aof.24.incr.aof is valid
+All AOF files and manifest are valid

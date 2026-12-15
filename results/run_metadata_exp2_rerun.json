@@ -1,0 +1,58 @@
+{
+  "started": "2026-12-15T18:32:55",
+  "args": {
+    "experiments": [
+      2
+    ],
+    "modes": [
+      "none",
+      "rdb",
+      "aof-everysec",
+      "aof-always",
+      "hybrid"
+    ],
+    "quick": false,
+    "scales": [
+      100000,
+      500000,
+      1000000
+    ],
+    "duration": 5.0,
+    "repeats": 3,
+    "clients": 8,
+    "pipeline": 50,
+    "load_batch": 1000,
+    "fork_scale": 500000,
+    "fork_baseline_s": 5.0,
+    "fork_tail_s": 1.0,
+    "fork_trigger_s": 2.0,
+    "crash_base_keys": 200000,
+    "crash_writes": 10000,
+    "crash_repeats": 3,
+    "acl_keys": 100000,
+    "acl_duration": 5.0,
+    "acl_repeats": 3,
+    "auth_samples": 500,
+    "acl_policy_mode": "hybrid",
+    "acl_overhead_mode": "none"
+  },
+  "host_platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.0",
+  "host_cpu_physical": 8,
+  "host_cpu_logical": 16,
+  "host_ram_gb": 15.19,
+  "redis_py": "6.4.0",
+  "dataset_seed": 42,
+  "docker_server": "29.10.1",
+  "docker_os": "Docker Desktop",
+  "docker_kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "docker_ncpu": 16,
+  "docker_mem_gb": 7.36,
+  "redis_versions": {
+    "none": "7.2.17",
+    "rdb": "7.2.17",
+    "aof-everysec": "7.2.17",
+    "aof-always": "7.2.17",
+    "hybrid": "7.2.17"
+  }
+}

@@ -1,0 +1,1 @@
+NO dump.rdb (nothing to check)

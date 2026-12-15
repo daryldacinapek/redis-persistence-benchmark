@@ -1,0 +1,4 @@
+user default on nopass ~* &* +@all
+user admin_user on >AdminPass2026 ~* &* +@all
+user backup_operator on >BackupPass2026 resetkeys resetchannels -@all +bgsave +bgrewriteaof +lastsave +info +ping +config|get
+user app_client on >AppClientPass2026 ~app:* resetchannels -@all +@read +@write +@hash +@string +ping -@dangerous -bgsave -bgrewriteaof -config -flushall -flushdb -shutdown

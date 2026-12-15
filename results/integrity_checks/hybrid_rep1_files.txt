@@ -1,0 +1,4 @@
+/data/appendonlydir/appendonly.aof.23.base.rdb|36201811
+/data/appendonlydir/appendonly.aof.23.incr.aof|1187810
+/data/appendonlydir/appendonly.aof.manifest|92
+/data/dump.rdb|89
