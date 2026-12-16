@@ -81,7 +81,8 @@ redis-persistence-benchmark/
 ├── requirements.txt
 ├── datasets/                   dataset_manifest.json, sample_records.json
 ├── results/                    CSVs, run log, run_metadata.json, integrity_checks/
-├── figures/                    Fig1-Fig5 (+ FigS1 supplementary)
+├── notebooks/GraphDB.ipynb     draws the five report figures fig1-fig5 (values taken from results/*.csv)
+├── figures/                    fig1-fig5 used in the report; Fig1-Fig5 + FigS1 from the scripts
 ├── screenshots/                6 captures of the real commands running (section 7)
 └── data/                       container bind mounts (git-ignored)
 ```
@@ -194,6 +195,7 @@ The order of users rotates between repeats. Outputs: `results/benchmark_acl_poli
 | `figures/Fig4_Fork_CoW_Memory_Overhead.png` | (a) baseline vs peak memory, (b) P99 before vs during fork |
 | `figures/Fig5_ACL_RBAC_Overhead.png` | (a) throughput, (b) mean latency per ACL identity, with policy pass rates |
 | `figures/FigS1_Scalability_All_Workloads.png` | supplementary grid of all four workload combinations |
+| `figures/fig1_architecture.png` ... `fig5_acl_overhead.png` | the five figures printed in the report, drawn by `notebooks/GraphDB.ipynb` |
 
 ---
 
@@ -291,13 +293,15 @@ The full 500,000-record run in the report shows the same effect at larger scale:
 - `generate_ieee_figures.py` redraws Fig. 2–5 and Fig. S1 from the same files.
 - The final command shows that the result CSVs were byte-identical before and after all six evidence runs.
 
-### Figures
+### Figures used in the report
 
-![Fig. 1](figures/Fig1_Methodology_Architecture.png)
-![Fig. 2](figures/Fig2_Scalability_Throughput_Latency.png)
-![Fig. 3](figures/Fig3_Crash_Recovery_RTO_RPO.png)
-![Fig. 4](figures/Fig4_Fork_CoW_Memory_Overhead.png)
-![Fig. 5](figures/Fig5_ACL_RBAC_Overhead.png)
+The report prints the five figures below. They are drawn by `notebooks/GraphDB.ipynb`, whose plotted values are the means and SDs of the rows in `results/*.csv` (the same numbers as Tables II to IV). `generate_ieee_figures.py` draws earlier versions of Fig. 2 to Fig. 5 straight from the CSVs, named `Fig2_...` to `Fig5_...`, which you can use to cross-check them.
+
+![Fig. 1](figures/fig1_architecture.png)
+![Fig. 2](figures/fig2_scalability.png)
+![Fig. 3](figures/fig3_crash_recovery.png)
+![Fig. 4](figures/fig4_fork_cow.png)
+![Fig. 5](figures/fig5_acl_overhead.png)
 
 ---
 
