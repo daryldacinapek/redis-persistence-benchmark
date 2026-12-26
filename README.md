@@ -14,6 +14,35 @@ This repository is a reproducible testbed for comparing five Redis 7.2 persisten
 
 ---
 
+## Demo video
+
+[![Watch the code demonstration](https://img.youtube.com/vi/3jKwYKCxo8w/hqdefault.jpg)](https://youtu.be/3jKwYKCxo8w)
+
+**Watch on YouTube: https://youtu.be/3jKwYKCxo8w** (11 min 42 s). Our group runs the code in this repository and explains the output. Click a time to jump to that part.
+
+| Time | Chapter | Demo segment |
+|---|---|---|
+| [0:00](https://youtu.be/3jKwYKCxo8w?t=0) | Introduction | - |
+| [0:27](https://youtu.be/3jKwYKCxo8w?t=27) | Experimental environment and Docker testbed | 1 |
+| [1:48](https://youtu.be/3jKwYKCxo8w?t=108) | Deterministic dataset (seed 42) | 2 |
+| [2:42](https://youtu.be/3jKwYKCxo8w?t=162) | Experiment 1: scalability, throughput and tail latency | 3 |
+| [4:28](https://youtu.be/3jKwYKCxo8w?t=268) | Experiment 2: fork copy-on-write | 4 |
+| [5:35](https://youtu.be/3jKwYKCxo8w?t=335) | Experiment 3: crash recovery with docker kill | 5 |
+| [6:56](https://youtu.be/3jKwYKCxo8w?t=416) | Experiment 4: Redis ACL access control | 6 |
+| [8:41](https://youtu.be/3jKwYKCxo8w?t=521) | Figures from the GraphDB notebook | 7 |
+| [10:20](https://youtu.be/3jKwYKCxo8w?t=620) | Key results | - |
+| [10:49](https://youtu.be/3jKwYKCxo8w?t=649) | Stored results behind the report, and closing | 8 |
+
+To rerun any segment yourself, start the containers (section 4), then run the command below with a segment number from 1 to 8. Run segment 1 first, because segment 8 compares the result files with the hashes that segment 1 saves. Segment 7 also needs `pip install nbclient nbformat ipykernel`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo\run_demo.ps1 -Segment 1
+```
+
+The live experiments in the video use the smaller `--quick` profile and write only to `results/quick/`. The report's numbers come from the full run, whose tables are printed after the live output.
+
+---
+
 ## 1. Architecture
 
 ```
@@ -77,7 +106,8 @@ redis-persistence-benchmark/
 ├── scripts/
 │   ├── print_report_tables.py    prints report Tables II-IV from results/*.csv
 │   ├── show_persistence_config.py live CONFIG GET / INFO of all five servers
-│   └── evidence/                 run_evidence.ps1, capture_step.ps1, capture_window.ps1
+│   ├── evidence/                 run_evidence.ps1, capture_step.ps1, capture_window.ps1
+│   └── demo/                     run_demo.ps1 (video segments 1-8) and its helper scripts
 ├── requirements.txt
 ├── datasets/                   dataset_manifest.json, sample_records.json
 ├── results/                    CSVs, run log, run_metadata.json, integrity_checks/

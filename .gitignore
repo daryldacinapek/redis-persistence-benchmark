@@ -8,3 +8,6 @@ __pycache__/
 venv/
 .vscode/
 .idea/
+
+# demo screen recordings (large, kept out of git)
+videos/
