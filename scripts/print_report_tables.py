@@ -2,6 +2,7 @@
 
     python scripts/print_report_tables.py                 # uses results/
     python scripts/print_report_tables.py results/quick   # any other results folder
+    python scripts/print_report_tables.py --only 3        # just one table (2, 3 or 4)
 
 Nothing is hard-coded: every value is recomputed from the raw per-run rows, so the
 output can be compared line by line with the tables in the IEEE report.
@@ -15,7 +16,13 @@ import pandas as pd
 from tabulate import tabulate
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results"
+_args = sys.argv[1:]
+ONLY = {"2", "3", "4"}
+if "--only" in _args:
+    i = _args.index("--only")
+    ONLY = set(_args[i + 1].split(","))
+    del _args[i:i + 2]
+RES = Path(_args[0]) if _args else ROOT / "results"
 MODES = ["none", "rdb", "aof-everysec", "aof-always", "hybrid"]
 
 
@@ -95,6 +102,9 @@ def table4() -> None:
 
 if __name__ == "__main__":
     print(f"results folder: {RES}")
-    table2()
-    table3()
-    table4()
+    if "2" in ONLY:
+        table2()
+    if "3" in ONLY:
+        table3()
+    if "4" in ONLY:
+        table4()
